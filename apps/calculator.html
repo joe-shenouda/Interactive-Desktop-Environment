@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>WebCalc Pro</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #111827; color: #f9fafb; font-family: Consolas, Tahoma, monospace; }
+  body { display: flex; flex-direction: column; }
+  #display { flex: 0 0 auto; padding: 14px 12px; text-align: right; font-size: 26px; min-height: 34px; overflow-x: auto; white-space: nowrap; background: #0b1220; border-bottom: 1px solid #1f2937; }
+  #keys { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 8px; }
+  button { font-size: 18px; border-radius: 8px; border: 1px solid #1f2937; background: #1f2937; color: #f9fafb; cursor: pointer; min-height: 36px; }
+  button:hover { background: #374151; }
+  button.op { background: #1d4ed8; }
+  button.eq { background: #059669; }
+  button.warn { background: #7f1d1d; }
+</style>
+</head>
+<body>
+<div id="display" aria-live="polite">0</div>
+<div id="keys">
+  <button data-key="C" class="warn">C</button>
+  <button data-key="(">(</button>
+  <button data-key=")">)</button>
+  <button data-key="/" class="op">÷</button>
+  <button data-key="7">7</button>
+  <button data-key="8">8</button>
+  <button data-key="9">9</button>
+  <button data-key="*" class="op">×</button>
+  <button data-key="4">4</button>
+  <button data-key="5">5</button>
+  <button data-key="6">6</button>
+  <button data-key="-" class="op">−</button>
+  <button data-key="1">1</button>
+  <button data-key="2">2</button>
+  <button data-key="3">3</button>
+  <button data-key="+" class="op">+</button>
+  <button data-key="0">0</button>
+  <button data-key=".">.</button>
+  <button data-key="%" class="op">%</button>
+  <button data-key="=" class="eq">=</button>
+</div>
+<script>
+(function () {
+  var display = document.getElementById('display');
+  var expr = '';
+  function show(text) { display.textContent = text || '0'; }
+
+  function tokenize(input) {
+    var tokens = [], i = 0;
+    while (i < input.length) {
+      var ch = input.charAt(i);
+      if (ch === ' ') { i++; continue; }
+      if ('0123456789.'.indexOf(ch) >= 0) {
+        var num = '';
+        while (i < input.length && '0123456789.'.indexOf(input.charAt(i)) >= 0) { num += input.charAt(i); i++; }
+        if (isNaN(Number(num))) throw new Error('bad number');
+        tokens.push({ type: 'num', value: Number(num) });
+        continue;
+      }
+      if ('+-*/%()'.indexOf(ch) >= 0) { tokens.push({ type: 'op', value: ch }); i++; continue; }
+      throw new Error('unexpected character');
+    }
+    return tokens;
+  }
+
+  function evaluate(input) {
+    var tokens = tokenize(input), pos = 0;
+    function peek() { return tokens[pos]; }
+    function parseFactor() {
+      var tok = peek();
+      if (!tok) throw new Error('unexpected end');
+      if (tok.type === 'op' && (tok.value === '-' || tok.value === '+')) {
+        pos++;
+        var v = parseFactor();
+        return tok.value === '-' ? -v : v;
+      }
+      if (tok.type === 'num') { pos++; return tok.value; }
+      if (tok.type === 'op' && tok.value === '(') {
+        pos++;
+        var inner = parseExpression();
+        if (!peek() || peek().value !== ')') throw new Error('missing )');
+        pos++;
+        return inner;
+      }
+      throw new Error('unexpected token');
+    }
+    function parseTerm() {
+      var left = parseFactor();
+      while (peek() && peek().type === 'op' && ('*/%'.indexOf(peek().value) >= 0)) {
+        var op = tokens[pos++].value;
+        var right = parseFactor();
+        if (op === '*') left *= right;
+        else if (op === '/') { if (right === 0) throw new Error('divide by zero'); left /= right; }
+        else left %= right;
+      }
+      return left;
+    }
+    function parseExpression() {
+      var left = parseTerm();
+      while (peek() && peek().type === 'op' && (peek().value === '+' || peek().value === '-')) {
+        var op = tokens[pos++].value;
+        var right = parseTerm();
+        left = op === '+' ? left + right : left - right;
+      }
+      return left;
+    }
+    var result = parseExpression();
+    if (pos !== tokens.length) throw new Error('unexpected input');
+    return result;
+  }
+
+  function press(key) {
+    if (key === 'C') { expr = ''; show('0'); return; }
+    if (key === '=') {
+      if (!expr) return;
+      try {
+        var value = evaluate(expr);
+        var rounded = Math.round(value * 1e12) / 1e12;
+        show(String(rounded));
+        expr = String(rounded);
+      } catch (err) {
+        show('Error: ' + err.message);
+        expr = '';
+      }
+      return;
+    }
+    expr += key;
+    show(expr);
+  }
+
+  document.getElementById('keys').addEventListener('click', function (e) {
+    var btn = e.target.closest('button');
+    if (btn) press(btn.dataset.key);
+  });
+  document.addEventListener('keydown', function (e) {
+    var k = e.key;
+    if (k === 'Enter') { press('='); e.preventDefault(); }
+    else if (k === 'Escape' || k === 'Delete') { press('C'); }
+    else if (k === 'Backspace') { expr = expr.slice(0, -1); show(expr); e.preventDefault(); }
+    else if ('0123456789.+-*/%()'.indexOf(k) >= 0) { press(k); }
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Game of Life</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0b1f14; color: #d1fae5; font-family: Tahoma, Arial, sans-serif; }
+  body { display: flex; flex-direction: column; }
+  .toolbar { display: flex; gap: 6px; padding: 8px; align-items: center; flex-wrap: wrap; }
+  button { padding: 5px 12px; border-radius: 6px; border: 1px solid #34d399; background: #123524; color: #d1fae5; cursor: pointer; font-size: 13px; }
+  button:hover { background: #1b4d36; }
+  canvas { flex: 1; width: 100%; min-height: 0; display: block; cursor: pointer; }
+  .meta { margin-left: auto; font-size: 12px; color: #6ee7b7; }
+</style>
+</head>
+<body>
+<div class="toolbar">
+  <button id="toggle" aria-label="Start or pause the simulation">Start</button>
+  <button id="step" aria-label="Advance one generation">Step</button>
+  <button id="random" aria-label="Fill the grid randomly">Random</button>
+  <button id="clear" aria-label="Clear the grid">Clear</button>
+  <span class="meta" id="meta">gen 0</span>
+</div>
+<canvas id="board"></canvas>
+<script>
+(function () {
+  var CELL = 14;
+  var canvas = document.getElementById('board');
+  var ctx = canvas.getContext('2d');
+  var cols = 0, rows = 0, grid = [], running = false, timer = null, generation = 0;
+  var meta = document.getElementById('meta');
+  var toggleBtn = document.getElementById('toggle');
+
+  function resize() {
+    var rect = canvas.getBoundingClientRect();
+    var w = Math.max(240, Math.floor(rect.width));
+    var h = Math.max(180, Math.floor(rect.height));
+    canvas.width = w; canvas.height = h;
+    var newCols = Math.floor(w / CELL), newRows = Math.floor(h / CELL);
+    if (newCols !== cols || newRows !== rows) {
+      var next = [];
+      for (var y = 0; y < newRows; y++) {
+        next.push([]);
+        for (var x = 0; x < newCols; x++) next[y].push(grid[y] && grid[y][x] ? 1 : 0);
+      }
+      grid = next; cols = newCols; rows = newRows; draw();
+    }
+  }
+
+  function seedRandom() {
+    for (var y = 0; y < rows; y++) for (var x = 0; x < cols; x++) grid[y][x] = Math.random() < 0.22 ? 1 : 0;
+    generation = 0; draw();
+  }
+
+  function neighbours(x, y) {
+    var n = 0;
+    for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) {
+      if (dx === 0 && dy === 0) continue;
+      var nx = x + dx, ny = y + dy;
+      if (nx >= 0 && ny >= 0 && nx < cols && ny < rows) n += grid[ny][nx];
+    }
+    return n;
+  }
+
+  function step() {
+    var next = [];
+    for (var y = 0; y < rows; y++) {
+      next.push([]);
+      for (var x = 0; x < cols; x++) {
+        var alive = grid[y][x] === 1, n = neighbours(x, y);
+        next[y].push(alive ? (n === 2 || n === 3 ? 1 : 0) : (n === 3 ? 1 : 0));
+      }
+    }
+    grid = next; generation++; draw();
+  }
+
+  function draw() {
+    ctx.fillStyle = '#0b1f14';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#34d399';
+    for (var y = 0; y < rows; y++) for (var x = 0; x < cols; x++) {
+      if (grid[y][x]) ctx.fillRect(x * CELL + 1, y * CELL + 1, CELL - 2, CELL - 2);
+    }
+    var alive = 0;
+    for (var y2 = 0; y2 < rows; y2++) for (var x2 = 0; x2 < cols; x2++) alive += grid[y2][x2];
+    meta.textContent = 'gen ' + generation + ' · ' + alive + ' alive';
+  }
+
+  function setRunning(next) {
+    running = next;
+    toggleBtn.textContent = running ? 'Pause' : 'Start';
+    if (timer) { clearInterval(timer); timer = null; }
+    if (running) timer = setInterval(step, 140);
+  }
+
+  toggleBtn.addEventListener('click', function () { setRunning(!running); });
+  document.getElementById('step').addEventListener('click', function () { setRunning(false); step(); });
+  document.getElementById('clear').addEventListener('click', function () { setRunning(false); for (var y = 0; y < rows; y++) for (var x = 0; x < cols; x++) grid[y][x] = 0; generation = 0; draw(); });
+  document.getElementById('random').addEventListener('click', function () { setRunning(false); seedRandom(); });
+
+  canvas.addEventListener('click', function (e) {
+    var r = canvas.getBoundingClientRect();
+    var x = Math.floor((e.clientX - r.left) / CELL), y = Math.floor((e.clientY - r.top) / CELL);
+    if (x >= 0 && y >= 0 && x < cols && y < rows) { grid[y][x] = grid[y][x] ? 0 : 1; draw(); }
+  });
+
+  window.addEventListener('resize', resize);
+  resize();
+  if (cols && rows) seedRandom();
+  setRunning(true);
+})();
+</script>
+</body>
+</html>

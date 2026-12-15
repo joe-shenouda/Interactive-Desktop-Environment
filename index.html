@@ -1,4 +1,8 @@
-<html><head>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cyber-Consult Desktop</title>
 <style>
   body, html {
@@ -8,7 +12,7 @@
     font-family: 'Tahoma', sans-serif;
   }
   #desktop {
-    background-image: url('https://d7hftxdivxxvm.cloudfront.net/?quality=80&resize_to=width&src=https%3A%2F%2Fartsy-media-uploads.s3.amazonaws.com%2F2RNK1P0BYVrSCZEy_Sd1Ew%252F3417757448_4a6bdf36ce_o.jpg&width=910');
+    background-image: url('assets/background.jpg');
     background-size: cover;
     background-position: center;
     height: 100%;
@@ -25,6 +29,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    z-index: 10000;
   }
   #start-button {
     width: 100px;
@@ -38,25 +43,58 @@
     margin-left: 2px;
     font-weight: bold;
     border-radius: 2px;
+    border: none;
+    font-family: inherit;
+    font-size: 13px;
+  }
+  #start-button:focus-visible, .desktop-icon:focus-visible, .window-button:focus-visible, .taskbar-item:focus-visible {
+    outline: 2px solid white;
+    outline-offset: 1px;
   }
   #start-menu {
     position: absolute;
     bottom: 30px;
     left: 0;
     width: 200px;
-    background-color: rgba(255, 255, 255, 0.9);
+    background-color: rgba(255, 255, 255, 0.95);
     border: 1px solid #0A246A;
     display: none;
     box-shadow: 2px 2px 5px rgba(0,0,0,0.3);
+    z-index: 10001;
   }
   .menu-item {
     padding: 5px 10px;
     cursor: pointer;
   }
-  .menu-item:hover {
+  .menu-item:hover, .menu-item:focus-visible {
     background-color: #316AC5;
     color: white;
+    outline: none;
   }
+  #taskbar-items {
+    flex: 1;
+    display: flex;
+    gap: 4px;
+    padding: 0 8px;
+    overflow: hidden;
+    align-items: center;
+  }
+  .taskbar-item {
+    max-width: 160px;
+    height: 22px;
+    padding: 0 10px;
+    font-size: 12px;
+    color: white;
+    background-color: rgba(255, 255, 255, 0.18);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: 3px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .taskbar-item:hover { background-color: rgba(255, 255, 255, 0.3); }
   #clock {
     color: white;
     margin-right: 10px;
@@ -64,10 +102,17 @@
   }
   .desktop-icon {
     position: absolute;
-    width: 64px;
+    width: 74px;
     text-align: center;
     cursor: pointer;
+    border-radius: 4px;
+    padding: 2px;
+    background: transparent;
+    border: none;
+    color: inherit;
+    font-family: inherit;
   }
+  .desktop-icon.selected { background-color: rgba(49, 106, 197, 0.45); }
   .desktop-icon img {
     width: 32px;
     height: 32px;
@@ -83,13 +128,16 @@
     position: absolute;
     min-width: 200px;
     min-height: 150px;
-    background-color: rgba(236, 233, 216, 0.9);
+    background-color: rgba(236, 233, 216, 0.94);
     border: 1px solid #0A246A;
     box-shadow: 2px 2px 5px rgba(0,0,0,0.3);
     display: none;
     resize: both;
-    overflow: auto;
+    overflow: hidden;
+    flex-direction: column;
   }
+  .window.visible { display: flex; }
+  .window.maximized { border-radius: 0; }
   .window-header {
     background-color: rgba(10, 36, 106, 0.9);
     color: white;
@@ -98,6 +146,8 @@
     justify-content: space-between;
     align-items: center;
     cursor: move;
+    user-select: none;
+    flex: 0 0 auto;
   }
   .window-controls {
     display: flex;
@@ -113,15 +163,21 @@
     justify-content: center;
     align-items: center;
     font-size: 10px;
+    color: #111;
+    padding: 0;
+    font-family: inherit;
   }
   .window-content {
-    height: calc(100% - 30px);
+    flex: 1 1 auto;
+    min-height: 0;
     overflow: hidden;
+    background: #111827;
   }
   .window-content iframe {
     width: 100%;
     height: 100%;
     border: none;
+    display: block;
   }
   .resize-handle {
     position: absolute;
@@ -136,228 +192,269 @@
 </head>
 <body>
 <div id="desktop">
-  <div class="desktop-icon" id="game-of-life-icon" style="top: 20px; left: 20px;">
-    <img src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='12' fill='%230b1f14'/><g fill='%2334d399'><rect x='25' y='10' width='13' height='13'/><rect x='40' y='25' width='13' height='13'/><rect x='10' y='40' width='13' height='13'/><rect x='25' y='40' width='13' height='13'/><rect x='40' y='40' width='13' height='13'/></g></svg>" alt="Game of Life" width="48" height="48">
+  <button class="desktop-icon" id="game-of-life-icon" style="top: 20px; left: 20px;" aria-label="Open Game of Life" title="Game of Life">
+    <img src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='12' fill='%230b1f14'/><g fill='%2334d399'><rect x='25' y='10' width='13' height='13'/><rect x='40' y='25' width='13' height='13'/><rect x='10' y='40' width='13' height='13'/><rect x='25' y='40' width='13' height='13'/><rect x='40' y='40' width='13' height='13'/></g></svg>" alt="" width="32" height="32">
     <span>Game of Life</span>
-  </div>
-  <div class="desktop-icon" id="story-generator-icon" style="top: 120px; left: 20px;">
-    <img src="https://cdn-icons-png.flaticon.com/512/3330/3330314.png" alt="Infinite Story Generator">
+  </button>
+  <button class="desktop-icon" id="story-generator-icon" style="top: 120px; left: 20px;" aria-label="Open Infinite Story Generator" title="Infinite Story Generator">
+    <img src="assets/icon-story.png" alt="" width="32" height="32">
     <span>Infinite Story Generator</span>
-  </div>
-  <div class="desktop-icon" id="asteroids-icon" style="top: 220px; left: 20px;">
-    <img src="https://cdn-icons-png.flaticon.com/512/2949/2949874.png" alt="Asteroids">
+  </button>
+  <button class="desktop-icon" id="asteroids-icon" style="top: 220px; left: 20px;" aria-label="Open Asteroids" title="Asteroids">
+    <img src="assets/icon-asteroids.png" alt="" width="32" height="32">
     <span>Asteroids</span>
-  </div>
-  <div class="desktop-icon" id="webcalc-pro-icon" style="top: 320px; left: 20px;">
-    <img src="https://cdn-icons-png.flaticon.com/512/891/891175.png" alt="WebCalc Pro">
+  </button>
+  <button class="desktop-icon" id="webcalc-pro-icon" style="top: 320px; left: 20px;" aria-label="Open WebCalc Pro calculator" title="WebCalc Pro">
+    <img src="assets/icon-calc.png" alt="" width="32" height="32">
     <span>WebCalc Pro</span>
-  </div>
-  <div class="desktop-icon" id="linkedin-profile-icon" style="top: 420px; left: 20px;">
-    <img src="https://cdn-icons-png.flaticon.com/512/3536/3536505.png" alt="LinkedIn Profile">
+  </button>
+  <button class="desktop-icon" id="linkedin-profile-icon" style="top: 420px; left: 20px;" aria-label="Open Joe Shenouda on LinkedIn in a new tab" title="Contact Joe Shenouda on LinkedIn">
+    <img src="assets/icon-linkedin.png" alt="" width="32" height="32">
     <span>Contact Joe Shenouda</span>
+  </button>
+
+  <div id="taskbar" role="toolbar" aria-label="Taskbar">
+    <button id="start-button" aria-haspopup="true" aria-expanded="false" aria-controls="start-menu">Start</button>
+    <div id="taskbar-items" aria-label="Minimized windows"></div>
+    <div id="clock" aria-live="off"></div>
   </div>
-  <div id="taskbar">
-    <div id="start-button">Start</div>
-    <div id="clock"></div>
+  <div id="start-menu" role="menu" aria-label="Start menu">
+    <div class="menu-item" role="menuitem" tabindex="0">Programs</div>
+    <div class="menu-item" role="menuitem" tabindex="0">Documents</div>
+    <div class="menu-item" role="menuitem" tabindex="0">Settings</div>
+    <div class="menu-item" role="menuitem" tabindex="0">Search</div>
+    <div class="menu-item" role="menuitem" tabindex="0">Help</div>
+    <div class="menu-item" role="menuitem" tabindex="0">Run...</div>
+    <div class="menu-item" role="menuitem" tabindex="0">Log Off...</div>
+    <div class="menu-item" role="menuitem" tabindex="0">Turn Off Computer...</div>
   </div>
-  <div id="start-menu">
-    <div class="menu-item">Programs</div>
-    <div class="menu-item">Documents</div>
-    <div class="menu-item">Settings</div>
-    <div class="menu-item">Search</div>
-    <div class="menu-item">Help</div>
-    <div class="menu-item">Run...</div>
-    <div class="menu-item">Log Off...</div>
-    <div class="menu-item">Turn Off Computer...</div>
-  </div>
-  <div id="game-of-life-window" class="window">
+
+  <div id="game-of-life-window" class="window" role="dialog" aria-label="Game of Life" style="left: 130px; top: 40px; width: 560px; height: 420px;">
     <div class="window-header">
       <span>Game of Life</span>
       <div class="window-controls">
-        <div class="window-button minimize">_</div>
-        <div class="window-button maximize">□</div>
-        <div class="window-button close">✖</div>
+        <button class="window-button minimize" aria-label="Minimize Game of Life" title="Minimize">_</button>
+        <button class="window-button maximize" aria-label="Maximize or restore Game of Life" title="Maximize">□</button>
+        <button class="window-button close" aria-label="Close Game of Life" title="Close">✖</button>
       </div>
     </div>
     <div class="window-content">
-      <iframe src="about:blank" data-src="https://websim.ai/@silvergalaxy94724932/the-game-of-life-digital-evolution-simulator"></iframe>
+      <iframe src="about:blank" data-src="apps/game-of-life.html" title="Game of Life application"></iframe>
     </div>
-    <div class="resize-handle"></div>
+    <div class="resize-handle" aria-hidden="true"></div>
   </div>
-  <div id="story-generator-window" class="window">
+
+  <div id="story-generator-window" class="window" role="dialog" aria-label="Infinite Story Generator" style="left: 200px; top: 80px; width: 520px; height: 400px;">
     <div class="window-header">
       <span>Infinite Story Generator</span>
       <div class="window-controls">
-        <div class="window-button minimize">_</div>
-        <div class="window-button maximize">□</div>
-        <div class="window-button close">✖</div>
+        <button class="window-button minimize" aria-label="Minimize Infinite Story Generator" title="Minimize">_</button>
+        <button class="window-button maximize" aria-label="Maximize or restore Infinite Story Generator" title="Maximize">□</button>
+        <button class="window-button close" aria-label="Close Infinite Story Generator" title="Close">✖</button>
       </div>
     </div>
     <div class="window-content">
-      <iframe src="about:blank" data-src="https://websim.ai/@silvergalaxy94724932/infinite-story-generator-choose-your-own-adventure"></iframe>
+      <iframe src="about:blank" data-src="apps/story.html" title="Infinite Story Generator application"></iframe>
     </div>
-    <div class="resize-handle"></div>
+    <div class="resize-handle" aria-hidden="true"></div>
   </div>
-  <div id="asteroids-window" class="window">
+
+  <div id="asteroids-window" class="window" role="dialog" aria-label="Asteroids" style="left: 260px; top: 110px; width: 600px; height: 430px;">
     <div class="window-header">
       <span>Asteroids</span>
       <div class="window-controls">
-        <div class="window-button minimize">_</div>
-        <div class="window-button maximize">□</div>
-        <div class="window-button close">✖</div>
+        <button class="window-button minimize" aria-label="Minimize Asteroids" title="Minimize">_</button>
+        <button class="window-button maximize" aria-label="Maximize or restore Asteroids" title="Maximize">□</button>
+        <button class="window-button close" aria-label="Close Asteroids" title="Close">✖</button>
       </div>
     </div>
     <div class="window-content">
-      <iframe src="about:blank" data-src="https://websim.ai/@silvergalaxy94724932/asteroids-classic-space-shooter-colorful-glowing-e"></iframe>
+      <iframe src="about:blank" data-src="apps/asteroids.html" title="Asteroids application"></iframe>
     </div>
-    <div class="resize-handle"></div>
+    <div class="resize-handle" aria-hidden="true"></div>
   </div>
-  <div id="webcalc-pro-window" class="window">
+
+  <div id="webcalc-pro-window" class="window" role="dialog" aria-label="WebCalc Pro" style="left: 320px; top: 140px; width: 320px; height: 420px;">
     <div class="window-header">
       <span>WebCalc Pro</span>
       <div class="window-controls">
-        <div class="window-button minimize">_</div>
-        <div class="window-button maximize">□</div>
-        <div class="window-button close">✖</div>
+        <button class="window-button minimize" aria-label="Minimize WebCalc Pro" title="Minimize">_</button>
+        <button class="window-button maximize" aria-label="Maximize or restore WebCalc Pro" title="Maximize">□</button>
+        <button class="window-button close" aria-label="Close WebCalc Pro" title="Close">✖</button>
       </div>
     </div>
     <div class="window-content">
-      <iframe src="about:blank" data-src="https://websim.ai/@silvergalaxy94724932/webcalc-pro-advanced-scientific-calculator-dark-mo"></iframe>
+      <iframe src="about:blank" data-src="apps/calculator.html" title="WebCalc Pro calculator application"></iframe>
     </div>
-    <div class="resize-handle"></div>
+    <div class="resize-handle" aria-hidden="true"></div>
   </div>
-<div id="linkedin-profile-window" class="window">
-  <div class="window-header">
-    <span>Contact Joe Shenouda</span>
-    <div class="window-controls">
-      <div class="window-button minimize">_</div>
-      <div class="window-button maximize">□</div>
-      <div class="window-button close">✖</div>
-    </div>
-  </div>
-  <div class="window-content">
-    <iframe src="https://www.linkedin.com/in/josephshenouda/" data-src="about:blank"></iframe>
-  </div>
-  <div class="resize-handle"></div>
-</div>
 </div>
 
 <script>
-  const startButton = document.getElementById('start-button');
-  const startMenu = document.getElementById('start-menu');
-  const desktop = document.getElementById('desktop');
-  const clock = document.getElementById('clock');
-  const gameOfLifeIcon = document.getElementById('game-of-life-icon');
-  const gameOfLifeWindow = document.getElementById('game-of-life-window');
-  const storyGeneratorIcon = document.getElementById('story-generator-icon');
-  const storyGeneratorWindow = document.getElementById('story-generator-window');
-  const asteroidsIcon = document.getElementById('asteroids-icon');
-  const asteroidsWindow = document.getElementById('asteroids-window');
-  const webcalcProIcon = document.getElementById('webcalc-pro-icon');
-  const webcalcProWindow = document.getElementById('webcalc-pro-window');
+  (function () {
+    var startButton = document.getElementById('start-button');
+    var startMenu = document.getElementById('start-menu');
+    var desktop = document.getElementById('desktop');
+    var clock = document.getElementById('clock');
+    var taskbarItems = document.getElementById('taskbar-items');
+    var topZ = 10;
+    var minimizedButtons = {};
 
-  startButton.addEventListener('click', () => {
-    if (startMenu.style.display === 'block') {
-      startMenu.style.display = 'none';
-    } else {
-      startMenu.style.display = 'block';
+    function setMenu(open) {
+      startMenu.style.display = open ? 'block' : 'none';
+      startButton.setAttribute('aria-expanded', open ? 'true' : 'false');
     }
-  });
 
-  desktop.addEventListener('click', (e) => {
-    if (e.target !== startButton && e.target !== startMenu) {
-      startMenu.style.display = 'none';
-    }
-  });
-
-  function updateClock() {
-    const now = new Date();
-    let hours = now.getHours();
-    const minutes = now.getMinutes().toString().padStart(2, '0');
-    const ampm = hours >= 12 ? 'PM' : 'AM';
-    hours = hours % 12;
-    hours = hours ? hours : 12; // the hour '0' should be '12'
-    clock.textContent = `${hours}:${minutes} ${ampm}`;
-  }
-
-  updateClock();
-  setInterval(updateClock, 1000);
-
-  function setupWindow(icon, window) {
-    const header = window.querySelector('.window-header');
-    const closeButton = window.querySelector('.close');
-    const minimizeButton = window.querySelector('.minimize');
-    const maximizeButton = window.querySelector('.maximize');
-    const resizeHandle = window.querySelector('.resize-handle');
-    const iframe = window.querySelector('iframe');
-
-    icon.addEventListener('click', () => {
-      window.style.display = 'block';
-      if (iframe.src === 'about:blank') {
-        iframe.src = iframe.dataset.src;
-      }
-    });
-
-    closeButton.addEventListener('click', () => {
-      window.style.display = 'none';
-      // We don't change the iframe src here, so the app state is preserved
-    });
-
-    minimizeButton.addEventListener('click', () => {
-      window.style.display = 'none';
-      // We don't change the iframe src here, so the app state is preserved
-    });
-
-    maximizeButton.addEventListener('click', () => {
-      if (window.style.width === '100%' && window.style.height === '100%') {
-        window.style.width = '';
-        window.style.height = '';
-        window.style.top = '';
-        window.style.left = '';
-      } else {
-        window.style.width = '100%';
-        window.style.height = '100%';
-        window.style.top = '0';
-        window.style.left = '0';
-      }
-    });
-
-    let isDragging = false;
-    let isResizing = false;
-    let dragOffsetX, dragOffsetY;
-
-    header.addEventListener('mousedown', (e) => {
-      isDragging = true;
-      dragOffsetX = e.clientX - window.offsetLeft;
-      dragOffsetY = e.clientY - window.offsetTop;
-    });
-
-    resizeHandle.addEventListener('mousedown', (e) => {
-      isResizing = true;
+    startButton.addEventListener('click', function (e) {
       e.stopPropagation();
+      setMenu(startMenu.style.display !== 'block');
     });
 
-    document.addEventListener('mousemove', (e) => {
-      if (isDragging) {
-        window.style.left = (e.clientX - dragOffsetX) + 'px';
-        window.style.top = (e.clientY - dragOffsetY) + 'px';
-      } else if (isResizing) {
-        const newWidth = e.clientX - window.offsetLeft;
-        const newHeight = e.clientY - window.offsetTop;
-        window.style.width = newWidth + 'px';
-        window.style.height = newHeight + 'px';
+    desktop.addEventListener('click', function (e) {
+      if (!startMenu.contains(e.target) && e.target !== startButton) setMenu(false);
+      if (!e.target.closest('.desktop-icon') && !e.target.closest('.window')) {
+        var selected = desktop.querySelectorAll('.desktop-icon.selected');
+        for (var i = 0; i < selected.length; i++) selected[i].classList.remove('selected');
       }
     });
 
-    document.addEventListener('mouseup', () => {
-      isDragging = false;
-      isResizing = false;
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') setMenu(false);
     });
-  }
 
-  setupWindow(gameOfLifeIcon, gameOfLifeWindow);
-  setupWindow(storyGeneratorIcon, storyGeneratorWindow);
-  setupWindow(asteroidsIcon, asteroidsWindow);
-  setupWindow(webcalcProIcon, webcalcProWindow);
+    startMenu.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setMenu(false); }
+    });
+
+    function updateClock() {
+      var now = new Date();
+      var hours = now.getHours();
+      var minutes = now.getMinutes().toString().padStart(2, '0');
+      var ampm = hours >= 12 ? 'PM' : 'AM';
+      hours = hours % 12;
+      hours = hours ? hours : 12;
+      clock.textContent = hours + ':' + minutes + ' ' + ampm;
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    function bringToFront(win) {
+      topZ += 1;
+      win.style.zIndex = topZ;
+    }
+
+    function restoreFromTaskbar(id) {
+      var win = document.getElementById(id);
+      if (!win) return;
+      win.classList.add('visible');
+      bringToFront(win);
+      if (minimizedButtons[id]) {
+        minimizedButtons[id].remove();
+        delete minimizedButtons[id];
+      }
+    }
+
+    function setupWindow(icon, win) {
+      var id = win.id;
+      var title = win.querySelector('.window-header span').textContent;
+      var header = win.querySelector('.window-header');
+      var closeButton = win.querySelector('.close');
+      var minimizeButton = win.querySelector('.minimize');
+      var maximizeButton = win.querySelector('.maximize');
+      var resizeHandle = win.querySelector('.resize-handle');
+      var iframe = win.querySelector('iframe');
+      var savedBox = null;
+
+      function open() {
+        win.classList.add('visible');
+        bringToFront(win);
+        if (iframe && iframe.src === 'about:blank' && iframe.dataset.src) iframe.src = iframe.dataset.src;
+        if (minimizedButtons[id]) {
+          minimizedButtons[id].remove();
+          delete minimizedButtons[id];
+        }
+      }
+
+      function toggleMaximize() {
+        if (win.classList.contains('maximized')) {
+          win.classList.remove('maximized');
+          win.style.width = savedBox.w; win.style.height = savedBox.h;
+          win.style.left = savedBox.l; win.style.top = savedBox.t;
+        } else {
+          savedBox = { w: win.style.width, h: win.style.height, l: win.style.left, t: win.style.top };
+          win.classList.add('maximized');
+          win.style.width = '100%'; win.style.height = 'calc(100% - 30px)';
+          win.style.left = '0'; win.style.top = '0';
+        }
+      }
+
+      icon.addEventListener('click', function () {
+        var all = desktop.querySelectorAll('.desktop-icon.selected');
+        for (var i = 0; i < all.length; i++) all[i].classList.remove('selected');
+        icon.classList.add('selected');
+        open();
+      });
+
+      win.addEventListener('mousedown', function () { bringToFront(win); });
+
+      closeButton.addEventListener('click', function (e) {
+        e.stopPropagation();
+        win.classList.remove('visible');
+        if (minimizedButtons[id]) { minimizedButtons[id].remove(); delete minimizedButtons[id]; }
+      });
+
+      minimizeButton.addEventListener('click', function (e) {
+        e.stopPropagation();
+        win.classList.remove('visible');
+        if (!minimizedButtons[id]) {
+          var btn = document.createElement('button');
+          btn.className = 'taskbar-item';
+          btn.type = 'button';
+          btn.textContent = title;
+          btn.setAttribute('aria-label', 'Restore ' + title);
+          btn.addEventListener('click', function () { restoreFromTaskbar(id); });
+          taskbarItems.appendChild(btn);
+          minimizedButtons[id] = btn;
+        }
+      });
+
+      maximizeButton.addEventListener('click', function (e) { e.stopPropagation(); toggleMaximize(); });
+      header.addEventListener('dblclick', function (e) { if (e.target.closest('.window-button')) return; toggleMaximize(); });
+
+      var isDragging = false, isResizing = false, dragOffsetX = 0, dragOffsetY = 0;
+      header.addEventListener('mousedown', function (e) {
+        if (e.target.closest('.window-button')) return;
+        isDragging = true;
+        dragOffsetX = e.clientX - win.offsetLeft;
+        dragOffsetY = e.clientY - win.offsetTop;
+        e.preventDefault();
+      });
+      resizeHandle.addEventListener('mousedown', function (e) {
+        if (win.classList.contains('maximized')) return;
+        isResizing = true;
+        e.stopPropagation();
+      });
+      document.addEventListener('mousemove', function (e) {
+        if (isDragging && !win.classList.contains('maximized')) {
+          win.style.left = (e.clientX - dragOffsetX) + 'px';
+          win.style.top = (e.clientY - dragOffsetY) + 'px';
+        } else if (isResizing) {
+          win.style.width = Math.max(200, e.clientX - win.offsetLeft) + 'px';
+          win.style.height = Math.max(150, e.clientY - win.offsetTop) + 'px';
+        }
+      });
+      document.addEventListener('mouseup', function () { isDragging = false; isResizing = false; });
+    }
+
+    setupWindow(document.getElementById('game-of-life-icon'), document.getElementById('game-of-life-window'));
+    setupWindow(document.getElementById('story-generator-icon'), document.getElementById('story-generator-window'));
+    setupWindow(document.getElementById('asteroids-icon'), document.getElementById('asteroids-window'));
+    setupWindow(document.getElementById('webcalc-pro-icon'), document.getElementById('webcalc-pro-window'));
+
+    document.getElementById('linkedin-profile-icon').addEventListener('click', function () {
+      window.open('https://www.linkedin.com/in/josephshenouda/', '_blank', 'noopener,noreferrer');
+    });
+  })();
 </script>
-</body></html>
+</body>
+</html>

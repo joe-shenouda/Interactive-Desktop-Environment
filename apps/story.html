@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Infinite Story Generator</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1a1033; color: #ede9fe; font-family: Georgia, 'Times New Roman', serif; }
+  body { display: flex; flex-direction: column; padding: 14px; box-sizing: border-box; gap: 10px; overflow: auto; }
+  h1 { margin: 0; font-size: 18px; font-weight: normal; letter-spacing: .04em; color: #c4b5fd; }
+  button { align-self: flex-start; padding: 7px 16px; border-radius: 8px; border: 1px solid #8b5cf6; background: #4c1d95; color: #ede9fe; cursor: pointer; font-size: 14px; }
+  button:hover { background: #5b21b6; }
+  #chapter { font-size: 15px; line-height: 1.65; white-space: pre-wrap; }
+  #history { font-size: 12px; color: #a78bfa; border-top: 1px solid #3b2a63; padding-top: 8px; }
+</style>
+</head>
+<body>
+<h1>Infinite Story Generator</h1>
+<button id="new" aria-label="Generate a new story chapter">New chapter</button>
+<div id="chapter"></div>
+<div id="history"></div>
+<script>
+(function () {
+  var heroes = ['Mira the cartographer', 'old Tomas the lighthouse keeper', 'a nervous intern named Priya', 'Captain Okafor of the night ferry', 'Juno, who repaired clocks'];
+  var places = ['the fog-bound harbour of Vell', 'a library that only opens after midnight', 'the last tram line of the city', 'the orchard behind the old observatory', 'the drowned station beneath the bridge'];
+  var objects = ['a brass key that hummed', 'a map with one blank island', 'a letter sealed with blue wax', 'a pocket watch running backwards', 'a glass jar of captured storm'];
+  var obstacles = ['a storm that erased the road behind them', 'the harbour master who asked too many questions', 'a door that remembered everyone who left', 'the tide arriving two hours early', 'a signal from someone who had been gone for years'];
+  var endings = ['and by dawn nothing looked the same.', 'and the answer was waiting in the next room.', 'but the map had changed while they slept.', 'and they finally understood why the clocks stopped.', 'and the fog lifted just enough to show the way.'];
+  function pick(list) { return list[Math.floor(Math.random() * list.length)]; }
+  function chapter() {
+    return pick(heroes) + ' stood at the edge of ' + pick(places) + '. ' +
+      'In one hand: ' + pick(objects) + '. ' +
+      'Before the night was over they would face ' + pick(obstacles) + ', ' + pick(endings);
+  }
+  var history = [];
+  var chapterEl = document.getElementById('chapter');
+  var historyEl = document.getElementById('history');
+  function render() {
+    chapterEl.textContent = history.length ? history[history.length - 1] : '';
+    historyEl.textContent = history.length > 1 ? 'Earlier: ' + history.slice(0, -1).reverse().map(function (t, i) { return '#' + (history.length - 1 - i) + ' ' + t.slice(0, 70) + '...'; }).join(' | ') : '';
+  }
+  document.getElementById('new').addEventListener('click', function () {
+    history.push(chapter());
+    if (history.length > 6) history.shift();
+    render();
+  });
+  history.push(chapter());
+  render();
+})();
+</script>
+</body>
+</html>
