@@ -1,5 +1,7 @@
 # Interactive Desktop Environment
 
+[![Live demo](https://img.shields.io/badge/Live%20demo-online-2ea44f?style=flat-square)](https://joe-shenouda.github.io/Interactive-Desktop-Environment/)
+
 <img src="https://i.postimg.cc/7YL9dzCD/344487626-7637ab0e-d797-4b94-be11-7ad73d672013.png" alt="Banner" style="width:100%;">
 
 ![Interactive Desktop Environment screenshot](screenshot.png)
