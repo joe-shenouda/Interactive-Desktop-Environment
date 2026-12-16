@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://joe-shenouda.github.io/Interactive-Desktop-Environment/sitemap.xml

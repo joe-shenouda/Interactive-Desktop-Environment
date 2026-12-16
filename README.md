@@ -1,5 +1,7 @@
 # Interactive Desktop Environment
 
+[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/joe-shenouda/Interactive-Desktop-Environment/badge)](https://securityscorecards.dev/viewer/?uri=github.com/joe-shenouda/Interactive-Desktop-Environment)
+
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 [![Live demo](https://img.shields.io/badge/Live%20demo-online-2ea44f?style=flat-square)](https://joe-shenouda.github.io/Interactive-Desktop-Environment/)
