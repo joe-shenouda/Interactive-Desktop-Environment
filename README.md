@@ -52,6 +52,13 @@ The Cyber-Consult Desktop is an interactive web-based desktop environment mimick
 ## Demo
 Check out the live demo of this project [here](https://joe-shenouda.github.io/Interactive-Desktop-Environment/).
 
+## Roadmap
+
+- **More desktop apps:** add a notes app and a terminal-style demo that reuse the existing window manager.
+- **Persisted desktop state:** remember window positions, sizes and z-order in `localStorage` between visits.
+- **Themes:** a dark/light/retro theme switcher alongside the customizable wallpaper.
+- **Touch and snap controls:** window-snap shortcuts and touch-friendly drag/resize for tablets.
+
 ## Contributing
 If you wish to contribute to this project, please fork the repository and submit a pull request with your proposed changes.
 
