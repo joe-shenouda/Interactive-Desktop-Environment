@@ -1,0 +1,48 @@
+name: CI — Static Site Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Validate static desktop site
+        run: |
+          python3 - <<'PY'
+          import re
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          root = Path(".")
+          skip = ("http://", "https://", "//", "#", "mailto:", "data:", "javascript:", "tel:", "about:")
+          pages = [root / "index.html"] + sorted((root / "apps").glob("*.html"))
+          assert all(p.exists() for p in pages), "missing HTML pages"
+          missing = []
+          for page in pages:
+              text = page.read_text(encoding="utf-8")
+              refs = re.findall(r'(?:src|href)="([^"]+)"', text) + re.findall(r"(?:src|href)='([^']+)'", text)
+              for ref in refs:
+                  if not ref.strip() or ref.strip().lower().startswith(skip):
+                      continue
+                  target = ref.split("#")[0].split("?")[0]
+                  if not target:
+                      continue
+                  base = root if target.startswith("/") else page.parent
+                  if not (base / target.lstrip("/")).resolve().exists():
+                      missing.append(f"{page}: {ref}")
+          assert not missing, "missing local references: " + "; ".join(missing[:10])
+          ET.parse("sitemap.xml")
+          print(f"site OK: {len(pages)} HTML pages, sitemap valid")
+          PY
+
