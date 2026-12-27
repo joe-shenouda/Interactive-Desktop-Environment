@@ -2,11 +2,8 @@
 
 Project page: [www.shenouda.nl/interactive-desktop-environment](https://www.shenouda.nl/interactive-desktop-environment/).
 
-
 [![OpenSSF Scorecard](https://raw.githubusercontent.com/joe-shenouda/joe-shenouda/main/assets/badges/scorecard-Interactive-Desktop-Environment.svg)](https://securityscorecards.dev/viewer/?uri=github.com/joe-shenouda/Interactive-Desktop-Environment)
-
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-
 [![Live demo](https://img.shields.io/badge/Live%20demo-online-2ea44f?style=flat-square)](https://joe-shenouda.github.io/Interactive-Desktop-Environment/)
 
 <img src="https://i.postimg.cc/7YL9dzCD/344487626-7637ab0e-d797-4b94-be11-7ad73d672013.png" alt="Banner" style="width:100%;">
