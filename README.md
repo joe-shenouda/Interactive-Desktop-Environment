@@ -6,7 +6,9 @@ Project page: [www.shenouda.nl/interactive-desktop-environment](https://www.shen
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Live demo](https://img.shields.io/badge/Live%20demo-online-2ea44f?style=flat-square)](https://joe-shenouda.github.io/Interactive-Desktop-Environment/)
 
-![Interactive Desktop Environment screenshot](screenshot.png)
+![CyberOS desktop with Markdown Notes, Pixel Paint Studio and System Monitor tiled side by side in the Cyber theme](screenshot.png)
+
+![CyberOS demo: Spotlight launcher opens the Terminal and runs neofetch, switch to the Cyber theme, draw in Pixel Paint Studio and open the desktop context menu](demo.gif)
 
 ## Overview
 
