@@ -148,7 +148,7 @@
   .window.visible { display: flex; }
   .window.maximized { border-radius: 0; }
   .window-header {
-    background-color: rgba(10, 36, 106, 0.9);
+    background-color: rgba(10, 36, 106, 0.72);
     color: white;
     padding: 5px;
     display: flex;
@@ -157,6 +157,13 @@
     cursor: move;
     user-select: none;
     flex: 0 0 auto;
+  }
+  .window.active .window-header {
+    background-color: rgba(10, 36, 106, 0.96);
+  }
+  .window:focus-visible {
+    outline: 2px solid #93c5fd;
+    outline-offset: 1px;
   }
   .window-controls {
     display: flex;
@@ -231,17 +238,16 @@
     <div id="clock" aria-live="off"></div>
   </div>
   <div id="start-menu" role="menu" aria-label="Start menu">
-    <div class="menu-item" role="menuitem" tabindex="0">Programs</div>
-    <div class="menu-item" role="menuitem" tabindex="0">Documents</div>
-    <div class="menu-item" role="menuitem" tabindex="0">Settings</div>
-    <div class="menu-item" role="menuitem" tabindex="0">Search</div>
-    <div class="menu-item" role="menuitem" tabindex="0">Help</div>
-    <div class="menu-item" role="menuitem" tabindex="0">Run...</div>
-    <div class="menu-item" role="menuitem" tabindex="0">Log Off...</div>
-    <div class="menu-item" role="menuitem" tabindex="0">Turn Off Computer...</div>
+    <div class="menu-item" role="menuitem" tabindex="0" data-action="cycle-wallpaper">Wallpaper: Classic</div>
+    <div class="menu-item" role="menuitem" tabindex="0" data-action="reset-layout">Reset Window Layout</div>
+    <div class="menu-item" role="menuitem" tabindex="0" data-open="game-of-life-window">Game of Life</div>
+    <div class="menu-item" role="menuitem" tabindex="0" data-open="story-generator-window">Infinite Story Generator</div>
+    <div class="menu-item" role="menuitem" tabindex="0" data-open="asteroids-window">Asteroids</div>
+    <div class="menu-item" role="menuitem" tabindex="0" data-open="webcalc-pro-window">WebCalc Pro</div>
+    <div class="menu-item" role="menuitem" tabindex="0">Help (Alt+Tab / Esc)</div>
   </div>
 
-  <div id="game-of-life-window" class="window" role="dialog" aria-label="Game of Life" style="left: 130px; top: 40px; width: 560px; height: 420px;">
+  <div id="game-of-life-window" class="window" role="dialog" aria-label="Game of Life" tabindex="-1" style="left: 130px; top: 40px; width: 560px; height: 420px;">
     <div class="window-header">
       <span>Game of Life</span>
       <div class="window-controls">
@@ -256,7 +262,7 @@
     <div class="resize-handle" aria-hidden="true"></div>
   </div>
 
-  <div id="story-generator-window" class="window" role="dialog" aria-label="Infinite Story Generator" style="left: 200px; top: 80px; width: 520px; height: 400px;">
+  <div id="story-generator-window" class="window" role="dialog" aria-label="Infinite Story Generator" tabindex="-1" style="left: 200px; top: 80px; width: 520px; height: 400px;">
     <div class="window-header">
       <span>Infinite Story Generator</span>
       <div class="window-controls">
@@ -271,7 +277,7 @@
     <div class="resize-handle" aria-hidden="true"></div>
   </div>
 
-  <div id="asteroids-window" class="window" role="dialog" aria-label="Asteroids" style="left: 260px; top: 110px; width: 600px; height: 430px;">
+  <div id="asteroids-window" class="window" role="dialog" aria-label="Asteroids" tabindex="-1" style="left: 260px; top: 110px; width: 600px; height: 430px;">
     <div class="window-header">
       <span>Asteroids</span>
       <div class="window-controls">
@@ -286,7 +292,7 @@
     <div class="resize-handle" aria-hidden="true"></div>
   </div>
 
-  <div id="webcalc-pro-window" class="window" role="dialog" aria-label="WebCalc Pro" style="left: 320px; top: 140px; width: 320px; height: 420px;">
+  <div id="webcalc-pro-window" class="window" role="dialog" aria-label="WebCalc Pro" tabindex="-1" style="left: 320px; top: 140px; width: 320px; height: 420px;">
     <div class="window-header">
       <span>WebCalc Pro</span>
       <div class="window-controls">
@@ -304,13 +310,76 @@
 
 <script>
   (function () {
+    var STORAGE_KEY = 'ide-desktop-state-v1';
+    var WALLPAPERS = [
+      { id: 'classic', label: 'Classic', css: "url('assets/background.jpg')" },
+      { id: 'midnight', label: 'Midnight', css: 'linear-gradient(135deg, #0f172a 0%, #1e3a8a 55%, #020617 100%)' },
+      { id: 'emerald', label: 'Emerald', css: 'linear-gradient(135deg, #064e3b 0%, #0f766e 50%, #022c22 100%)' },
+      { id: 'sunset', label: 'Sunset', css: 'linear-gradient(135deg, #431407 0%, #9a3412 50%, #1e1b4b 100%)' }
+    ];
+
     var startButton = document.getElementById('start-button');
     var startMenu = document.getElementById('start-menu');
     var desktop = document.getElementById('desktop');
     var clock = document.getElementById('clock');
     var taskbarItems = document.getElementById('taskbar-items');
+    var wallpaperItem = startMenu.querySelector('[data-action="cycle-wallpaper"]');
+    var resetLayoutItem = startMenu.querySelector('[data-action="reset-layout"]');
     var topZ = 10;
+    var activeWindow = null;
     var minimizedButtons = {};
+    var windowRegistry = {};
+    var defaultLayouts = {};
+
+    function loadPersistedState() {
+      try {
+        var raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return { wallpaper: 'classic', windows: {} };
+        var parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object') return { wallpaper: 'classic', windows: {} };
+        return {
+          wallpaper: typeof parsed.wallpaper === 'string' ? parsed.wallpaper : 'classic',
+          windows: parsed.windows && typeof parsed.windows === 'object' ? parsed.windows : {}
+        };
+      } catch (e) {
+        return { wallpaper: 'classic', windows: {} };
+      }
+    }
+
+    var persisted = loadPersistedState();
+
+    function savePersistedState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(persisted));
+      } catch (e) {
+        /* storage unavailable */
+      }
+    }
+
+    function applyWallpaper(id, save) {
+      var found = WALLPAPERS[0];
+      for (var i = 0; i < WALLPAPERS.length; i++) {
+        if (WALLPAPERS[i].id === id) { found = WALLPAPERS[i]; break; }
+      }
+      desktop.style.backgroundImage = found.css;
+      desktop.dataset.wallpaper = found.id;
+      if (wallpaperItem) wallpaperItem.textContent = 'Wallpaper: ' + found.label;
+      if (save) {
+        persisted.wallpaper = found.id;
+        savePersistedState();
+      }
+    }
+
+    function cycleWallpaper() {
+      var current = desktop.dataset.wallpaper || 'classic';
+      var idx = 0;
+      for (var i = 0; i < WALLPAPERS.length; i++) {
+        if (WALLPAPERS[i].id === current) { idx = (i + 1) % WALLPAPERS.length; break; }
+      }
+      applyWallpaper(WALLPAPERS[idx].id, true);
+    }
+
+    applyWallpaper(persisted.wallpaper, false);
 
     function setMenu(open) {
       startMenu.style.display = open ? 'block' : 'none';
@@ -330,12 +399,110 @@
       }
     });
 
+    function visibleWindows() {
+      return Array.prototype.slice.call(desktop.querySelectorAll('.window.visible'));
+    }
+
+    function bringToFront(win, focusWin) {
+      if (!win) return;
+      topZ += 1;
+      win.style.zIndex = topZ;
+      var all = desktop.querySelectorAll('.window.active');
+      for (var i = 0; i < all.length; i++) all[i].classList.remove('active');
+      win.classList.add('active');
+      activeWindow = win;
+      if (focusWin && typeof win.focus === 'function') win.focus();
+    }
+
+    function focusTopVisibleWindow() {
+      var openWins = visibleWindows();
+      if (openWins.length === 0) {
+        activeWindow = null;
+        return;
+      }
+      openWins.sort(function (a, b) { return (parseInt(b.style.zIndex, 10) || 0) - (parseInt(a.style.zIndex, 10) || 0); });
+      bringToFront(openWins[0], false);
+    }
+
+    function closeWindow(win) {
+      if (!win) return;
+      win.classList.remove('visible');
+      win.classList.remove('active');
+      if (minimizedButtons[win.id]) {
+        minimizedButtons[win.id].remove();
+        delete minimizedButtons[win.id];
+      }
+      if (activeWindow === win) focusTopVisibleWindow();
+    }
+
+    function cycleActiveWindow(reverse) {
+      var openWins = visibleWindows();
+      if (openWins.length === 0) return;
+      var idx = openWins.indexOf(activeWindow);
+      var nextIdx;
+      if (idx === -1) nextIdx = 0;
+      else nextIdx = (idx + (reverse ? -1 : 1) + openWins.length) % openWins.length;
+      bringToFront(openWins[nextIdx], true);
+    }
+
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') setMenu(false);
+      if (e.key === 'Escape') {
+        if (startMenu.style.display === 'block') {
+          setMenu(false);
+          startButton.focus();
+        } else if (activeWindow && activeWindow.classList.contains('visible')) {
+          closeWindow(activeWindow);
+        }
+        return;
+      }
+      if (e.altKey && e.key === 'Tab') {
+        var openWins = visibleWindows();
+        if (openWins.length > 0) {
+          e.preventDefault();
+          cycleActiveWindow(e.shiftKey);
+        }
+      }
+    });
+
+    function handleMenuActivation(item) {
+      if (!item) return;
+      var action = item.getAttribute('data-action');
+      var openId = item.getAttribute('data-open');
+      if (action === 'cycle-wallpaper') {
+        cycleWallpaper();
+        return;
+      }
+      if (action === 'reset-layout') {
+        persisted.windows = {};
+        savePersistedState();
+        Object.keys(defaultLayouts).forEach(function (id) {
+          var w = document.getElementById(id);
+          var box = defaultLayouts[id];
+          if (!w || !box) return;
+          w.classList.remove('maximized');
+          w.style.left = box.left;
+          w.style.top = box.top;
+          w.style.width = box.width;
+          w.style.height = box.height;
+        });
+        setMenu(false);
+        return;
+      }
+      if (openId && windowRegistry[openId]) {
+        windowRegistry[openId].open();
+      }
+      setMenu(false);
+    }
+
+    startMenu.addEventListener('click', function (e) {
+      handleMenuActivation(e.target.closest('.menu-item'));
     });
 
     startMenu.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setMenu(false); }
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        handleMenuActivation(e.target.closest('.menu-item'));
+      }
     });
 
     function updateClock() {
@@ -350,24 +517,47 @@
     updateClock();
     setInterval(updateClock, 1000);
 
-    function bringToFront(win) {
-      topZ += 1;
-      win.style.zIndex = topZ;
-    }
-
     function restoreFromTaskbar(id) {
       var win = document.getElementById(id);
       if (!win) return;
       win.classList.add('visible');
-      bringToFront(win);
+      bringToFront(win, true);
       if (minimizedButtons[id]) {
         minimizedButtons[id].remove();
         delete minimizedButtons[id];
       }
     }
 
+    function saveWindowBox(win) {
+      if (!win || !win.id || win.classList.contains('maximized')) return;
+      persisted.windows[win.id] = {
+        left: win.style.left,
+        top: win.style.top,
+        width: win.style.width,
+        height: win.style.height
+      };
+      savePersistedState();
+    }
+
+    function restoreWindowBox(win) {
+      var saved = persisted.windows[win.id];
+      if (!saved || typeof saved !== 'object') return;
+      if (typeof saved.left === 'string' && /^\d+px$/.test(saved.left)) win.style.left = saved.left;
+      if (typeof saved.top === 'string' && /^\d+px$/.test(saved.top)) win.style.top = saved.top;
+      if (typeof saved.width === 'string' && /^\d+px$/.test(saved.width)) win.style.width = saved.width;
+      if (typeof saved.height === 'string' && /^\d+px$/.test(saved.height)) win.style.height = saved.height;
+    }
+
     function setupWindow(icon, win) {
       var id = win.id;
+      defaultLayouts[id] = {
+        left: win.style.left,
+        top: win.style.top,
+        width: win.style.width,
+        height: win.style.height
+      };
+      restoreWindowBox(win);
+
       var title = win.querySelector('.window-header span').textContent;
       var header = win.querySelector('.window-header');
       var closeButton = win.querySelector('.close');
@@ -379,13 +569,15 @@
 
       function open() {
         win.classList.add('visible');
-        bringToFront(win);
+        bringToFront(win, true);
         if (iframe && iframe.src === 'about:blank' && iframe.dataset.src) iframe.src = iframe.dataset.src;
         if (minimizedButtons[id]) {
           minimizedButtons[id].remove();
           delete minimizedButtons[id];
         }
       }
+
+      windowRegistry[id] = { open: open };
 
       function toggleMaximize() {
         if (win.classList.contains('maximized')) {
@@ -407,17 +599,18 @@
         open();
       });
 
-      win.addEventListener('mousedown', function () { bringToFront(win); });
+      win.addEventListener('mousedown', function () { bringToFront(win, false); });
 
       closeButton.addEventListener('click', function (e) {
         e.stopPropagation();
-        win.classList.remove('visible');
-        if (minimizedButtons[id]) { minimizedButtons[id].remove(); delete minimizedButtons[id]; }
+        closeWindow(win);
       });
 
       minimizeButton.addEventListener('click', function (e) {
         e.stopPropagation();
         win.classList.remove('visible');
+        win.classList.remove('active');
+        if (activeWindow === win) focusTopVisibleWindow();
         if (!minimizedButtons[id]) {
           var btn = document.createElement('button');
           btn.className = 'taskbar-item';
@@ -448,14 +641,20 @@
       });
       document.addEventListener('mousemove', function (e) {
         if (isDragging && !win.classList.contains('maximized')) {
-          win.style.left = (e.clientX - dragOffsetX) + 'px';
-          win.style.top = (e.clientY - dragOffsetY) + 'px';
+          win.style.left = Math.max(0, e.clientX - dragOffsetX) + 'px';
+          win.style.top = Math.max(0, e.clientY - dragOffsetY) + 'px';
         } else if (isResizing) {
           win.style.width = Math.max(200, e.clientX - win.offsetLeft) + 'px';
           win.style.height = Math.max(150, e.clientY - win.offsetTop) + 'px';
         }
       });
-      document.addEventListener('mouseup', function () { isDragging = false; isResizing = false; });
+      document.addEventListener('mouseup', function () {
+        if (isDragging || isResizing) {
+          saveWindowBox(win);
+        }
+        isDragging = false;
+        isResizing = false;
+      });
     }
 
     setupWindow(document.getElementById('game-of-life-icon'), document.getElementById('game-of-life-window'));
