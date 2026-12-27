@@ -10,18 +10,23 @@ const read = (p) => fs.readFileSync(path.join(root, p), 'utf8')
 
 const HTML_PAGES = [
   'index.html',
+  'apps/terminal.html',
+  'apps/notes.html',
+  'apps/paint.html',
+  'apps/monitor.html',
   'apps/asteroids.html',
   'apps/calculator.html',
   'apps/game-of-life.html',
   'apps/story.html',
 ]
 
-test('all HTML pages exist and contain valid inline scripts', () => {
+test('all 9 HTML pages exist, contain zero external CDN scripts, and compile cleanly', () => {
   for (const rel of HTML_PAGES) {
     const full = path.join(root, rel)
     assert.ok(fs.existsSync(full), `Missing HTML page: ${rel}`)
     const html = read(rel)
     assert.match(html, /<html\b/i, `${rel} missing <html>`)
+    assert.equal(/<script[^>]+src=["']https?:\/\//i.test(html), false, `External CDN script in ${rel}`)
     const scripts = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)]
       .filter((m) => !/application\/ld\+json/i.test(m[0]))
       .map((m) => m[1])
@@ -40,18 +45,32 @@ test('index.html references resolve to existing local apps and assets', () => {
   ]
   const skip = /^(https?:|\/\/|#|mailto:|data:|javascript:|about:)/i
   const localRefs = [...new Set(refs.filter((r) => r && !skip.test(r)))]
-  assert.ok(localRefs.length >= 8, 'Expected at least 8 local app/asset references')
+  assert.ok(localRefs.length >= 12, `Expected at least 12 local app/asset references, got ${localRefs.length}`)
   for (const ref of localRefs) {
     const clean = ref.split('#')[0].split('?')[0]
     assert.ok(fs.existsSync(path.join(root, clean)), `Missing referenced local file: ${clean}`)
   }
 })
 
-test('index.html includes keyboard shortcuts (Alt+Tab, Esc) and localStorage state persistence', () => {
+test('index.html exposes CyberOS Spotlight, themes, window snapping, context menu, and state persistence', () => {
   const html = read('index.html')
-  assert.ok(html.includes('ide-desktop-state-v1'), 'missing localStorage state key')
-  assert.ok(html.includes("e.altKey && e.key === 'Tab'"), 'missing Alt+Tab handler')
-  assert.ok(html.includes("e.key === 'Escape'"), 'missing Escape handler')
-  assert.ok(html.includes('data-action="cycle-wallpaper"'), 'missing wallpaper switcher')
-  assert.ok(html.includes('data-action="reset-layout"'), 'missing reset layout action')
+  for (const token of [
+    'ide-desktop-state-v1',
+    "e.altKey && e.key === 'Tab'",
+    "e.key === 'Escape'",
+    'id="spotlight-backdrop"',
+    'id="context-menu"',
+    'id="calendar-popover"',
+    'id="snap-preview"',
+    'data-action="cycle-wallpaper"',
+    'data-action="cycle-theme"',
+    'data-action="tile-windows"',
+    'data-action="reset-layout"',
+    'apps/terminal.html',
+    'apps/notes.html',
+    'apps/paint.html',
+    'apps/monitor.html',
+  ]) {
+    assert.ok(html.includes(token), `Missing expected token: ${token}`)
+  }
 })

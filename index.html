@@ -3,22 +3,63 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Cyber-Consult Desktop - an interactive web-based desktop environment with draggable windows, taskbar and start menu.">
+<meta name="description" content="CyberOS — an interactive browser desktop environment with draggable/snappable windows, Spotlight launcher, interactive Terminal, Markdown Notes, Pixel Paint, System Monitor, themes, and games.">
 <link rel="canonical" href="https://joe-shenouda.github.io/Interactive-Desktop-Environment/">
 <meta property="og:type" content="website" />
-<meta property="og:title" content="Interactive Desktop Environment" />
-<meta property="og:description" content="Cyber-Consult desktop in the browser: windows, taskbar, start menu and draggable apps." />
+<meta property="og:title" content="CyberOS — Interactive Desktop Environment" />
+<meta property="og:description" content="Offline browser OS with Spotlight launcher, Terminal, Markdown Notes, Pixel Paint, System Monitor, themes, and classic apps." />
 <meta property="og:url" content="https://joe-shenouda.github.io/Interactive-Desktop-Environment/" />
 <meta property="og:image" content="https://raw.githubusercontent.com/joe-shenouda/Interactive-Desktop-Environment/main/social-preview.png" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:image" content="https://raw.githubusercontent.com/joe-shenouda/Interactive-Desktop-Environment/main/social-preview.png" />
-<title>Cyber-Consult Desktop</title>
+<title>CyberOS — Interactive Desktop Environment</title>
 <style>
-  body, html {
-    margin: 0;
-    padding: 0;
-    height: 100%;
-    font-family: 'Tahoma', sans-serif;
+  :root {
+    --win-bg: rgba(15, 23, 42, 0.92);
+    --win-border: rgba(148, 163, 184, 0.28);
+    --win-header: rgba(15, 23, 42, 0.85);
+    --win-header-active: linear-gradient(90deg, rgba(30, 58, 138, 0.95), rgba(15, 23, 42, 0.96));
+    --win-radius: 10px;
+    --win-shadow: 0 18px 46px rgba(2, 6, 23, 0.55);
+    --taskbar-bg: rgba(10, 16, 30, 0.82);
+    --taskbar-border: rgba(148, 163, 184, 0.22);
+    --accent: #38bdf8;
+    --menu-bg: rgba(15, 23, 42, 0.95);
+    --menu-text: #e2e8f0;
+    --font-ui: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  }
+  body[data-theme="cyber"] {
+    --win-bg: rgba(2, 12, 10, 0.94);
+    --win-border: rgba(16, 185, 129, 0.5);
+    --win-header: rgba(4, 24, 18, 0.9);
+    --win-header-active: linear-gradient(90deg, #065f46, #022c22);
+    --win-radius: 4px;
+    --win-shadow: 0 0 28px rgba(16, 185, 129, 0.24);
+    --taskbar-bg: rgba(2, 14, 12, 0.92);
+    --taskbar-border: rgba(16, 185, 129, 0.45);
+    --accent: #34d399;
+    --menu-bg: rgba(2, 18, 14, 0.96);
+    --menu-text: #a7f3d0;
+    --font-ui: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  body[data-theme="retro"] {
+    --win-bg: #ece9d8;
+    --win-border: #0a246a;
+    --win-header: #6b7fa8;
+    --win-header-active: linear-gradient(90deg, #0a246a, #3a6ea5);
+    --win-radius: 2px;
+    --win-shadow: 3px 3px 0 rgba(0, 0, 0, 0.35);
+    --taskbar-bg: rgba(0, 85, 234, 0.92);
+    --taskbar-border: #93c5fd;
+    --accent: #fde047;
+    --menu-bg: #f8f7f2;
+    --menu-text: #111827;
+    --font-ui: 'Tahoma', sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; height: 100%; overflow: hidden;
+    font-family: var(--font-ui); user-select: none;
   }
   #desktop {
     background-image: url('assets/background.jpg');
@@ -28,282 +69,320 @@
     position: relative;
     overflow: hidden;
   }
+  #icon-grid {
+    position: absolute; top: 14px; left: 14px; bottom: 54px;
+    display: flex; flex-direction: column; flex-wrap: wrap;
+    align-content: flex-start; gap: 10px 12px; z-index: 2;
+  }
+  .desktop-icon {
+    width: 82px; text-align: center; cursor: pointer;
+    border-radius: 8px; padding: 7px 4px;
+    background: transparent; border: 1px solid transparent;
+    color: inherit; font-family: inherit; transition: background 0.14s, border-color 0.14s;
+  }
+  .desktop-icon:hover { background: rgba(255, 255, 255, 0.13); border-color: rgba(255, 255, 255, 0.22); }
+  .desktop-icon.selected { background: rgba(56, 189, 248, 0.3); border-color: rgba(125, 211, 252, 0.65); }
+  .desktop-icon img { width: 34px; height: 34px; display: block; margin: 0 auto; border-radius: 7px; }
+  .desktop-icon span {
+    display: block; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,0.85);
+    font-size: 11.5px; font-weight: 600; margin-top: 5px; line-height: 1.2;
+  }
+
+  /* Taskbar */
   #taskbar {
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    height: 30px;
-    background-color: rgba(0, 85, 234, 0.8);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
+    position: absolute; bottom: 0; left: 0; right: 0; height: 40px;
+    background: var(--taskbar-bg);
+    backdrop-filter: blur(14px);
+    border-top: 1px solid var(--taskbar-border);
+    display: flex; align-items: center; gap: 6px; padding: 0 8px;
     z-index: 10000;
   }
   #start-button {
-    width: 100px;
-    height: 28px;
-    background-color: rgba(60, 145, 64, 0.8);
-    color: white;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    margin-left: 2px;
-    font-weight: bold;
-    border-radius: 2px;
-    border: none;
-    font-family: inherit;
-    font-size: 13px;
+    height: 28px; padding: 0 12px; background: linear-gradient(135deg, #2563eb, #0284c7);
+    color: #fff; font-weight: 700; font-size: 12.5px; border: none; border-radius: 6px;
+    cursor: pointer; font-family: inherit; display: inline-flex; align-items: center; gap: 6px;
   }
-  #start-button:focus-visible, .desktop-icon:focus-visible, .window-button:focus-visible, .taskbar-item:focus-visible {
-    outline: 2px solid white;
-    outline-offset: 1px;
+  #spotlight-btn {
+    height: 28px; padding: 0 10px; background: rgba(255,255,255,0.1);
+    color: #e2e8f0; border: 1px solid rgba(255,255,255,0.18); border-radius: 6px;
+    font-size: 11.5px; cursor: pointer; font-family: inherit;
+    display: inline-flex; align-items: center; gap: 6px;
   }
-  #start-menu {
-    position: absolute;
-    bottom: 30px;
-    left: 0;
-    width: 200px;
-    background-color: rgba(255, 255, 255, 0.95);
-    border: 1px solid #0A246A;
-    display: none;
-    box-shadow: 2px 2px 5px rgba(0,0,0,0.3);
-    z-index: 10001;
-  }
-  .menu-item {
-    padding: 5px 10px;
-    cursor: pointer;
-  }
-  .menu-item:hover, .menu-item:focus-visible {
-    background-color: #316AC5;
-    color: white;
-    outline: none;
+  #spotlight-btn kbd {
+    font-size: 10px; background: rgba(0,0,0,0.35); padding: 1px 5px; border-radius: 4px;
   }
   #taskbar-items {
-    flex: 1;
-    display: flex;
-    gap: 4px;
-    padding: 0 8px;
-    overflow: hidden;
-    align-items: center;
+    flex: 1; display: flex; gap: 5px; overflow-x: auto; align-items: center; padding: 0 4px;
   }
   .taskbar-item {
-    max-width: 160px;
-    height: 22px;
-    padding: 0 10px;
-    font-size: 12px;
-    color: white;
-    background-color: rgba(255, 255, 255, 0.18);
-    border: 1px solid rgba(255, 255, 255, 0.35);
-    border-radius: 3px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    cursor: pointer;
-    font-family: inherit;
+    max-width: 165px; height: 26px; padding: 0 10px; font-size: 11.5px; font-weight: 600;
+    color: #f1f5f9; background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.2); border-radius: 6px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    cursor: pointer; font-family: inherit;
   }
-  .taskbar-item:hover { background-color: rgba(255, 255, 255, 0.3); }
+  .taskbar-item.active { background: rgba(56,189,248,0.28); border-color: var(--accent); }
+  .taskbar-item.minimized { opacity: 0.65; border-style: dashed; }
+  #theme-pill {
+    height: 26px; padding: 0 9px; font-size: 11px; font-weight: 600; color: #e2e8f0;
+    background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 6px; cursor: pointer; font-family: inherit;
+  }
   #clock {
-    color: white;
-    margin-right: 10px;
-    font-size: 12px;
+    color: #fff; font-size: 12px; font-weight: 600; cursor: pointer;
+    padding: 4px 8px; border-radius: 6px; background: transparent; border: none; font-family: inherit;
   }
-  .desktop-icon {
-    position: absolute;
-    width: 74px;
-    text-align: center;
-    cursor: pointer;
-    border-radius: 4px;
-    padding: 2px;
-    background: transparent;
-    border: none;
-    color: inherit;
-    font-family: inherit;
+  #clock:hover { background: rgba(255,255,255,0.12); }
+
+  /* Start Menu & Context Menu */
+  #start-menu, #context-menu {
+    position: absolute; min-width: 230px; background: var(--menu-bg); color: var(--menu-text);
+    border: 1px solid var(--win-border); border-radius: 10px; display: none;
+    box-shadow: 0 16px 40px rgba(0,0,0,0.45); z-index: 10002; padding: 6px;
+    backdrop-filter: blur(14px);
   }
-  .desktop-icon.selected { background-color: rgba(49, 106, 197, 0.45); }
-  .desktop-icon img {
-    width: 32px;
-    height: 32px;
+  #start-menu { bottom: 46px; left: 8px; }
+  .menu-section {
+    font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em;
+    opacity: 0.62; padding: 6px 10px 3px; font-weight: 700;
   }
-  .desktop-icon span {
-    display: block;
-    color: white;
-    text-shadow: 1px 1px 1px black;
-    font-size: 12px;
-    margin-top: 5px;
+  .menu-item {
+    padding: 7px 10px; cursor: pointer; border-radius: 6px; font-size: 12.5px;
+    display: flex; justify-content: space-between; align-items: center;
   }
+  .menu-item:hover, .menu-item:focus-visible { background: #2563eb; color: #fff; outline: none; }
+  .menu-sep { height: 1px; background: rgba(148,163,184,0.2); margin: 4px 2px; }
+
+  /* Calendar Popover */
+  #calendar-popover {
+    position: absolute; bottom: 46px; right: 10px; width: 245px;
+    background: var(--menu-bg); color: var(--menu-text);
+    border: 1px solid var(--win-border); border-radius: 10px;
+    box-shadow: 0 16px 40px rgba(0,0,0,0.45); padding: 12px; display: none; z-index: 10002;
+    backdrop-filter: blur(14px);
+  }
+  #cal-title { font-weight: 700; font-size: 13px; margin-bottom: 8px; text-align: center; }
+  #cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; text-align: center; font-size: 11px; }
+  .cal-day-head { opacity: 0.6; font-weight: 700; padding-bottom: 3px; }
+  .cal-cell { padding: 4px 0; border-radius: 5px; }
+  .cal-cell.today { background: #2563eb; color: #fff; font-weight: 800; }
+
+  /* Spotlight Launcher */
+  #spotlight-backdrop {
+    position: fixed; inset: 0; background: rgba(2, 6, 23, 0.55);
+    backdrop-filter: blur(6px); display: none; align-items: flex-start;
+    justify-content: center; padding-top: 12vh; z-index: 20000;
+  }
+  #spotlight-backdrop.open { display: flex; }
+  #spotlight-box {
+    width: min(500px, 92vw); background: rgba(15, 23, 42, 0.96); color: #f8fafc;
+    border: 1px solid rgba(148, 163, 184, 0.32); border-radius: 14px;
+    box-shadow: 0 24px 70px rgba(0,0,0,0.65); overflow: hidden;
+  }
+  #spotlight-input {
+    width: 100%; padding: 14px 16px; border: none; outline: none;
+    background: transparent; color: #fff; font-size: 15px; font-family: inherit;
+    border-bottom: 1px solid rgba(148,163,184,0.2);
+  }
+  #spotlight-results { max-height: 290px; overflow-y: auto; padding: 6px; }
+  .spot-item {
+    width: 100%; text-align: left; background: transparent; border: none; color: #e2e8f0;
+    padding: 9px 12px; border-radius: 8px; cursor: pointer; font-family: inherit;
+    display: flex; justify-content: space-between; align-items: center; font-size: 13px;
+  }
+  .spot-item.selected, .spot-item:hover { background: #2563eb; color: #fff; }
+  .spot-tag { font-size: 10px; opacity: 0.72; text-transform: uppercase; letter-spacing: 0.06em; }
+
+  /* Snap Preview Overlay */
+  #snap-preview {
+    position: absolute; border: 2px dashed var(--accent); background: rgba(56,189,248,0.16);
+    border-radius: 10px; pointer-events: none; display: none; z-index: 9998;
+  }
+
+  /* Windows */
   .window {
-    position: absolute;
-    min-width: 200px;
-    min-height: 150px;
-    background-color: rgba(236, 233, 216, 0.94);
-    border: 1px solid #0A246A;
-    box-shadow: 2px 2px 5px rgba(0,0,0,0.3);
-    display: none;
-    resize: both;
-    overflow: hidden;
-    flex-direction: column;
+    position: absolute; min-width: 240px; min-height: 170px;
+    background: var(--win-bg); border: 1px solid var(--win-border);
+    border-radius: var(--win-radius); box-shadow: var(--win-shadow);
+    display: none; overflow: hidden; flex-direction: column;
+    backdrop-filter: blur(12px);
   }
   .window.visible { display: flex; }
   .window.maximized { border-radius: 0; }
   .window-header {
-    background-color: rgba(10, 36, 106, 0.72);
-    color: white;
-    padding: 5px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    cursor: move;
-    user-select: none;
-    flex: 0 0 auto;
+    background: var(--win-header); color: #fff; padding: 7px 10px;
+    display: flex; justify-content: space-between; align-items: center;
+    cursor: move; flex: 0 0 auto; font-size: 12.5px; font-weight: 700;
+    touch-action: none;
   }
-  .window.active .window-header {
-    background-color: rgba(10, 36, 106, 0.96);
-  }
-  .window:focus-visible {
-    outline: 2px solid #93c5fd;
-    outline-offset: 1px;
-  }
-  .window-controls {
-    display: flex;
-  }
+  .window.active .window-header { background: var(--win-header-active); }
+  .window:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .window-controls { display: flex; gap: 5px; }
   .window-button {
-    width: 16px;
-    height: 16px;
-    margin-left: 2px;
-    cursor: pointer;
-    background-color: #D4D0C8;
-    border: 1px solid #404040;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    font-size: 10px;
-    color: #111;
-    padding: 0;
-    font-family: inherit;
+    width: 20px; height: 20px; border-radius: 5px; cursor: pointer;
+    background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.22);
+    display: flex; justify-content: center; align-items: center;
+    font-size: 11px; color: #fff; padding: 0; font-family: inherit;
   }
-  .window-content {
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow: hidden;
-    background: #111827;
-  }
-  .window-content iframe {
-    width: 100%;
-    height: 100%;
-    border: none;
-    display: block;
-  }
+  .window-button:hover { background: rgba(255,255,255,0.28); }
+  .window-button.close:hover { background: #e11d48; border-color: #fb7185; }
+  .window-content { flex: 1 1 auto; min-height: 0; overflow: hidden; background: #0f172a; }
+  .window-content iframe { width: 100%; height: 100%; border: none; display: block; }
   .resize-handle {
-    position: absolute;
-    width: 10px;
-    height: 10px;
-    background-color: #0A246A;
-    right: 0;
-    bottom: 0;
-    cursor: se-resize;
+    position: absolute; width: 14px; height: 14px; right: 0; bottom: 0; cursor: se-resize;
+    background: linear-gradient(135deg, transparent 50%, rgba(148,163,184,0.55) 50%);
+    touch-action: none;
   }
 </style>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self' https:; worker-src 'self' blob:; media-src 'self' blob: https:; font-src 'self' data:; object-src 'none'; base-uri 'self'" />
 <meta name="referrer" content="strict-origin-when-cross-origin" />
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Interactive Desktop Environment", "applicationCategory": "SecurityApplication", "operatingSystem": "Any (web browser)", "url": "https://joe-shenouda.github.io/Interactive-Desktop-Environment/", "description": "Cyber-Consult desktop in the browser with windows, taskbar and start menu.", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "author": {"@type": "Person", "name": "Joe Shenouda", "url": "https://joe-shenouda.github.io/"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "CyberOS Interactive Desktop Environment", "applicationCategory": "DeveloperApplication", "operatingSystem": "Any (web browser)", "url": "https://joe-shenouda.github.io/Interactive-Desktop-Environment/", "description": "Offline browser desktop OS with Spotlight launcher, Terminal, Markdown Notes, Pixel Paint, System Monitor, themes, window snapping, and games.", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "author": {"@type": "Person", "name": "Joe Shenouda", "url": "https://joe-shenouda.github.io/"}}</script>
 </head>
-<body>
+<body data-theme="glass">
 <div id="desktop">
-  <button class="desktop-icon" id="game-of-life-icon" style="top: 20px; left: 20px;" aria-label="Open Game of Life" title="Game of Life">
-    <img src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='12' fill='%230b1f14'/><g fill='%2334d399'><rect x='25' y='10' width='13' height='13'/><rect x='40' y='25' width='13' height='13'/><rect x='10' y='40' width='13' height='13'/><rect x='25' y='40' width='13' height='13'/><rect x='40' y='40' width='13' height='13'/></g></svg>" alt="" width="32" height="32">
-    <span>Game of Life</span>
-  </button>
-  <button class="desktop-icon" id="story-generator-icon" style="top: 120px; left: 20px;" aria-label="Open Infinite Story Generator" title="Infinite Story Generator">
-    <img src="assets/icon-story.png" alt="" width="32" height="32">
-    <span>Infinite Story Generator</span>
-  </button>
-  <button class="desktop-icon" id="asteroids-icon" style="top: 220px; left: 20px;" aria-label="Open Asteroids" title="Asteroids">
-    <img src="assets/icon-asteroids.png" alt="" width="32" height="32">
-    <span>Asteroids</span>
-  </button>
-  <button class="desktop-icon" id="webcalc-pro-icon" style="top: 320px; left: 20px;" aria-label="Open WebCalc Pro calculator" title="WebCalc Pro">
-    <img src="assets/icon-calc.png" alt="" width="32" height="32">
-    <span>WebCalc Pro</span>
-  </button>
-  <button class="desktop-icon" id="linkedin-profile-icon" style="top: 420px; left: 20px;" aria-label="Open Joe Shenouda on LinkedIn in a new tab" title="Contact Joe Shenouda on LinkedIn">
-    <img src="assets/icon-linkedin.png" alt="" width="32" height="32">
-    <span>Contact Joe Shenouda</span>
-  </button>
-
-  <div id="taskbar" role="toolbar" aria-label="Taskbar">
-    <button id="start-button" aria-haspopup="true" aria-expanded="false" aria-controls="start-menu">Start</button>
-    <div id="taskbar-items" aria-label="Minimized windows"></div>
-    <div id="clock" aria-live="off"></div>
+  <div id="icon-grid">
+    <button class="desktop-icon" id="terminal-icon" aria-label="Open CyberOS Terminal" title="CyberOS Terminal">
+      <img src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='12' fill='%23070b14'/><path d='M16 22l12 10-12 10' stroke='%2334d399' stroke-width='5' fill='none' stroke-linecap='round' stroke-linejoin='round'/><line x1='32' y1='42' x2='48' y2='42' stroke='%2338bdf8' stroke-width='5' stroke-linecap='round'/></svg>" alt="" width="34" height="34">
+      <span>Terminal</span>
+    </button>
+    <button class="desktop-icon" id="notes-icon" aria-label="Open Markdown Notes" title="Markdown Notes">
+      <img src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='12' fill='%231e3a8a'/><rect x='14' y='12' width='36' height='40' rx='5' fill='%23f8fafc'/><line x1='21' y1='23' x2='43' y2='23' stroke='%232563eb' stroke-width='4' stroke-linecap='round'/><line x1='21' y1='33' x2='43' y2='33' stroke='%2364748b' stroke-width='3.5' stroke-linecap='round'/><line x1='21' y1='42' x2='35' y2='42' stroke='%2364748b' stroke-width='3.5' stroke-linecap='round'/></svg>" alt="" width="34" height="34">
+      <span>Notes</span>
+    </button>
+    <button class="desktop-icon" id="paint-icon" aria-label="Open Pixel Paint Studio" title="Pixel Paint Studio">
+      <img src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='12' fill='%234c1d95'/><circle cx='22' cy='24' r='6' fill='%23f43f5e'/><circle cx='38' cy='20' r='6' fill='%23facc15'/><circle cx='44' cy='36' r='6' fill='%2322c55e'/><circle cx='26' cy='42' r='6' fill='%2338bdf8'/></svg>" alt="" width="34" height="34">
+      <span>Pixel Paint</span>
+    </button>
+    <button class="desktop-icon" id="monitor-icon" aria-label="Open System Monitor" title="System Monitor">
+      <img src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='12' fill='%230b132b'/><polyline points='10,40 22,40 28,20 36,46 44,28 54,28' fill='none' stroke='%2338bdf8' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round'/></svg>" alt="" width="34" height="34">
+      <span>Sys Monitor</span>
+    </button>
+    <button class="desktop-icon" id="game-of-life-icon" aria-label="Open Game of Life" title="Game of Life">
+      <img src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='12' fill='%230b1f14'/><g fill='%2334d399'><rect x='25' y='10' width='13' height='13'/><rect x='40' y='25' width='13' height='13'/><rect x='10' y='40' width='13' height='13'/><rect x='25' y='40' width='13' height='13'/><rect x='40' y='40' width='13' height='13'/></g></svg>" alt="" width="34" height="34">
+      <span>Game of Life</span>
+    </button>
+    <button class="desktop-icon" id="story-generator-icon" aria-label="Open Infinite Story Generator" title="Infinite Story Generator">
+      <img src="assets/icon-story.png" alt="" width="34" height="34">
+      <span>Story Gen</span>
+    </button>
+    <button class="desktop-icon" id="asteroids-icon" aria-label="Open Asteroids" title="Asteroids">
+      <img src="assets/icon-asteroids.png" alt="" width="34" height="34">
+      <span>Asteroids</span>
+    </button>
+    <button class="desktop-icon" id="webcalc-pro-icon" aria-label="Open WebCalc Pro calculator" title="WebCalc Pro">
+      <img src="assets/icon-calc.png" alt="" width="34" height="34">
+      <span>WebCalc Pro</span>
+    </button>
+    <button class="desktop-icon" id="linkedin-profile-icon" aria-label="Open Joe Shenouda on LinkedIn in a new tab" title="Contact Joe Shenouda on LinkedIn">
+      <img src="assets/icon-linkedin.png" alt="" width="34" height="34">
+      <span>Contact Joe</span>
+    </button>
   </div>
+
+  <div id="snap-preview" aria-hidden="true"></div>
+
+  <!-- Taskbar -->
+  <div id="taskbar" role="toolbar" aria-label="Taskbar">
+    <button id="start-button" aria-haspopup="true" aria-expanded="false" aria-controls="start-menu">CyberOS</button>
+    <button id="spotlight-btn" type="button" title="Open Spotlight Search">Search <kbd>Ctrl+K</kbd></button>
+    <div id="taskbar-items" aria-label="Open and minimized windows"></div>
+    <button id="theme-pill" type="button" title="Switch OS Theme">Theme: Glass</button>
+    <button id="clock" type="button" aria-label="Toggle Calendar" aria-live="off"></button>
+  </div>
+
+  <!-- Start Menu -->
   <div id="start-menu" role="menu" aria-label="Start menu">
-    <div class="menu-item" role="menuitem" tabindex="0" data-action="cycle-wallpaper">Wallpaper: Classic</div>
-    <div class="menu-item" role="menuitem" tabindex="0" data-action="reset-layout">Reset Window Layout</div>
+    <div class="menu-section">Apps</div>
+    <div class="menu-item" role="menuitem" tabindex="0" data-open="terminal-window">Terminal</div>
+    <div class="menu-item" role="menuitem" tabindex="0" data-open="notes-window">Markdown Notes</div>
+    <div class="menu-item" role="menuitem" tabindex="0" data-open="paint-window">Pixel Paint Studio</div>
+    <div class="menu-item" role="menuitem" tabindex="0" data-open="monitor-window">System Monitor</div>
     <div class="menu-item" role="menuitem" tabindex="0" data-open="game-of-life-window">Game of Life</div>
     <div class="menu-item" role="menuitem" tabindex="0" data-open="story-generator-window">Infinite Story Generator</div>
     <div class="menu-item" role="menuitem" tabindex="0" data-open="asteroids-window">Asteroids</div>
     <div class="menu-item" role="menuitem" tabindex="0" data-open="webcalc-pro-window">WebCalc Pro</div>
-    <div class="menu-item" role="menuitem" tabindex="0">Help (Alt+Tab / Esc)</div>
+    <div class="menu-sep"></div>
+    <div class="menu-section">Workspace</div>
+    <div class="menu-item" role="menuitem" tabindex="0" data-action="cycle-theme">Theme: Glass</div>
+    <div class="menu-item" role="menuitem" tabindex="0" data-action="cycle-wallpaper">Wallpaper: Classic</div>
+    <div class="menu-item" role="menuitem" tabindex="0" data-action="tile-windows">Tile Open Windows</div>
+    <div class="menu-item" role="menuitem" tabindex="0" data-action="cascade-windows">Cascade Open Windows</div>
+    <div class="menu-item" role="menuitem" tabindex="0" data-action="reset-layout">Reset Window Layout</div>
   </div>
 
-  <div id="game-of-life-window" class="window" role="dialog" aria-label="Game of Life" tabindex="-1" style="left: 130px; top: 40px; width: 560px; height: 420px;">
-    <div class="window-header">
-      <span>Game of Life</span>
-      <div class="window-controls">
-        <button class="window-button minimize" aria-label="Minimize Game of Life" title="Minimize">_</button>
-        <button class="window-button maximize" aria-label="Maximize or restore Game of Life" title="Maximize">□</button>
-        <button class="window-button close" aria-label="Close Game of Life" title="Close">✖</button>
-      </div>
+  <!-- Desktop Right-Click Context Menu -->
+  <div id="context-menu" role="menu" aria-label="Desktop context menu">
+    <div class="menu-item" role="menuitem" tabindex="0" data-open="terminal-window">Open Terminal</div>
+    <div class="menu-item" role="menuitem" tabindex="0" data-open="notes-window">New Markdown Note</div>
+    <div class="menu-item" role="menuitem" tabindex="0" data-open="paint-window">Open Pixel Paint</div>
+    <div class="menu-sep"></div>
+    <div class="menu-item" role="menuitem" tabindex="0" data-action="open-spotlight">Spotlight Search (Ctrl+K)</div>
+    <div class="menu-item" role="menuitem" tabindex="0" data-action="cycle-theme">Switch OS Theme</div>
+    <div class="menu-item" role="menuitem" tabindex="0" data-action="cycle-wallpaper">Cycle Wallpaper</div>
+    <div class="menu-item" role="menuitem" tabindex="0" data-action="tile-windows">Tile Open Windows</div>
+    <div class="menu-item" role="menuitem" tabindex="0" data-action="reset-layout">Reset Window Layout</div>
+  </div>
+
+  <!-- Calendar Popover -->
+  <div id="calendar-popover" aria-label="Calendar">
+    <div id="cal-title"></div>
+    <div id="cal-grid"></div>
+  </div>
+
+  <!-- Spotlight Launcher -->
+  <div id="spotlight-backdrop" role="dialog" aria-modal="true" aria-label="Spotlight Launcher">
+    <div id="spotlight-box">
+      <input id="spotlight-input" type="text" placeholder="Search apps, themes, or workspace actions..." autocomplete="off">
+      <div id="spotlight-results"></div>
     </div>
-    <div class="window-content">
-      <iframe src="about:blank" data-src="apps/game-of-life.html" title="Game of Life application"></iframe>
-    </div>
+  </div>
+
+  <!-- App Windows -->
+  <div id="terminal-window" class="window" role="dialog" aria-label="CyberOS Terminal" tabindex="-1" style="left: 130px; top: 38px; width: 620px; height: 400px;">
+    <div class="window-header"><span>CyberOS Terminal</span><div class="window-controls"><button class="window-button minimize" aria-label="Minimize Terminal">_</button><button class="window-button maximize" aria-label="Maximize Terminal">□</button><button class="window-button close" aria-label="Close Terminal">✖</button></div></div>
+    <div class="window-content"><iframe src="about:blank" data-src="apps/terminal.html" title="CyberOS Terminal"></iframe></div>
     <div class="resize-handle" aria-hidden="true"></div>
   </div>
 
-  <div id="story-generator-window" class="window" role="dialog" aria-label="Infinite Story Generator" tabindex="-1" style="left: 200px; top: 80px; width: 520px; height: 400px;">
-    <div class="window-header">
-      <span>Infinite Story Generator</span>
-      <div class="window-controls">
-        <button class="window-button minimize" aria-label="Minimize Infinite Story Generator" title="Minimize">_</button>
-        <button class="window-button maximize" aria-label="Maximize or restore Infinite Story Generator" title="Maximize">□</button>
-        <button class="window-button close" aria-label="Close Infinite Story Generator" title="Close">✖</button>
-      </div>
-    </div>
-    <div class="window-content">
-      <iframe src="about:blank" data-src="apps/story.html" title="Infinite Story Generator application"></iframe>
-    </div>
+  <div id="notes-window" class="window" role="dialog" aria-label="Markdown Notes" tabindex="-1" style="left: 185px; top: 68px; width: 660px; height: 430px;">
+    <div class="window-header"><span>Markdown Notes</span><div class="window-controls"><button class="window-button minimize" aria-label="Minimize Notes">_</button><button class="window-button maximize" aria-label="Maximize Notes">□</button><button class="window-button close" aria-label="Close Notes">✖</button></div></div>
+    <div class="window-content"><iframe src="about:blank" data-src="apps/notes.html" title="Markdown Notes"></iframe></div>
     <div class="resize-handle" aria-hidden="true"></div>
   </div>
 
-  <div id="asteroids-window" class="window" role="dialog" aria-label="Asteroids" tabindex="-1" style="left: 260px; top: 110px; width: 600px; height: 430px;">
-    <div class="window-header">
-      <span>Asteroids</span>
-      <div class="window-controls">
-        <button class="window-button minimize" aria-label="Minimize Asteroids" title="Minimize">_</button>
-        <button class="window-button maximize" aria-label="Maximize or restore Asteroids" title="Maximize">□</button>
-        <button class="window-button close" aria-label="Close Asteroids" title="Close">✖</button>
-      </div>
-    </div>
-    <div class="window-content">
-      <iframe src="about:blank" data-src="apps/asteroids.html" title="Asteroids application"></iframe>
-    </div>
+  <div id="paint-window" class="window" role="dialog" aria-label="Pixel Paint Studio" tabindex="-1" style="left: 225px; top: 82px; width: 620px; height: 440px;">
+    <div class="window-header"><span>Pixel Paint Studio</span><div class="window-controls"><button class="window-button minimize" aria-label="Minimize Paint">_</button><button class="window-button maximize" aria-label="Maximize Paint">□</button><button class="window-button close" aria-label="Close Paint">✖</button></div></div>
+    <div class="window-content"><iframe src="about:blank" data-src="apps/paint.html" title="Pixel Paint Studio"></iframe></div>
     <div class="resize-handle" aria-hidden="true"></div>
   </div>
 
-  <div id="webcalc-pro-window" class="window" role="dialog" aria-label="WebCalc Pro" tabindex="-1" style="left: 320px; top: 140px; width: 320px; height: 420px;">
-    <div class="window-header">
-      <span>WebCalc Pro</span>
-      <div class="window-controls">
-        <button class="window-button minimize" aria-label="Minimize WebCalc Pro" title="Minimize">_</button>
-        <button class="window-button maximize" aria-label="Maximize or restore WebCalc Pro" title="Maximize">□</button>
-        <button class="window-button close" aria-label="Close WebCalc Pro" title="Close">✖</button>
-      </div>
-    </div>
-    <div class="window-content">
-      <iframe src="about:blank" data-src="apps/calculator.html" title="WebCalc Pro calculator application"></iframe>
-    </div>
+  <div id="monitor-window" class="window" role="dialog" aria-label="System Monitor" tabindex="-1" style="left: 275px; top: 100px; width: 510px; height: 390px;">
+    <div class="window-header"><span>System Monitor</span><div class="window-controls"><button class="window-button minimize" aria-label="Minimize Monitor">_</button><button class="window-button maximize" aria-label="Maximize Monitor">□</button><button class="window-button close" aria-label="Close Monitor">✖</button></div></div>
+    <div class="window-content"><iframe src="about:blank" data-src="apps/monitor.html" title="System Monitor"></iframe></div>
+    <div class="resize-handle" aria-hidden="true"></div>
+  </div>
+
+  <div id="game-of-life-window" class="window" role="dialog" aria-label="Game of Life" tabindex="-1" style="left: 150px; top: 52px; width: 560px; height: 420px;">
+    <div class="window-header"><span>Game of Life</span><div class="window-controls"><button class="window-button minimize" aria-label="Minimize Game of Life">_</button><button class="window-button maximize" aria-label="Maximize Game of Life">□</button><button class="window-button close" aria-label="Close Game of Life">✖</button></div></div>
+    <div class="window-content"><iframe src="about:blank" data-src="apps/game-of-life.html" title="Game of Life application"></iframe></div>
+    <div class="resize-handle" aria-hidden="true"></div>
+  </div>
+
+  <div id="story-generator-window" class="window" role="dialog" aria-label="Infinite Story Generator" tabindex="-1" style="left: 210px; top: 84px; width: 520px; height: 400px;">
+    <div class="window-header"><span>Infinite Story Generator</span><div class="window-controls"><button class="window-button minimize" aria-label="Minimize Infinite Story Generator">_</button><button class="window-button maximize" aria-label="Maximize Infinite Story Generator">□</button><button class="window-button close" aria-label="Close Infinite Story Generator">✖</button></div></div>
+    <div class="window-content"><iframe src="about:blank" data-src="apps/story.html" title="Infinite Story Generator application"></iframe></div>
+    <div class="resize-handle" aria-hidden="true"></div>
+  </div>
+
+  <div id="asteroids-window" class="window" role="dialog" aria-label="Asteroids" tabindex="-1" style="left: 265px; top: 108px; width: 600px; height: 430px;">
+    <div class="window-header"><span>Asteroids</span><div class="window-controls"><button class="window-button minimize" aria-label="Minimize Asteroids">_</button><button class="window-button maximize" aria-label="Maximize Asteroids">□</button><button class="window-button close" aria-label="Close Asteroids">✖</button></div></div>
+    <div class="window-content"><iframe src="about:blank" data-src="apps/asteroids.html" title="Asteroids application"></iframe></div>
+    <div class="resize-handle" aria-hidden="true"></div>
+  </div>
+
+  <div id="webcalc-pro-window" class="window" role="dialog" aria-label="WebCalc Pro" tabindex="-1" style="left: 330px; top: 130px; width: 320px; height: 420px;">
+    <div class="window-header"><span>WebCalc Pro</span><div class="window-controls"><button class="window-button minimize" aria-label="Minimize WebCalc Pro">_</button><button class="window-button maximize" aria-label="Maximize WebCalc Pro">□</button><button class="window-button close" aria-label="Close WebCalc Pro">✖</button></div></div>
+    <div class="window-content"><iframe src="about:blank" data-src="apps/calculator.html" title="WebCalc Pro calculator application"></iframe></div>
     <div class="resize-handle" aria-hidden="true"></div>
   </div>
 </div>
@@ -311,74 +390,92 @@
 <script>
   (function () {
     var STORAGE_KEY = 'ide-desktop-state-v1';
+    var TASKBAR_H = 40;
+    var THEMES = [
+      { id: 'glass', label: 'Glass' },
+      { id: 'cyber', label: 'Cyber' },
+      { id: 'retro', label: 'Retro 95' }
+    ];
     var WALLPAPERS = [
       { id: 'classic', label: 'Classic', css: "url('assets/background.jpg')" },
       { id: 'midnight', label: 'Midnight', css: 'linear-gradient(135deg, #0f172a 0%, #1e3a8a 55%, #020617 100%)' },
       { id: 'emerald', label: 'Emerald', css: 'linear-gradient(135deg, #064e3b 0%, #0f766e 50%, #022c22 100%)' },
-      { id: 'sunset', label: 'Sunset', css: 'linear-gradient(135deg, #431407 0%, #9a3412 50%, #1e1b4b 100%)' }
+      { id: 'sunset', label: 'Sunset', css: 'linear-gradient(135deg, #431407 0%, #9a3412 50%, #1e1b4b 100%)' },
+      { id: 'aurora', label: 'Aurora', css: 'radial-gradient(circle at 20% 20%, #0ea5e9 0%, #312e81 45%, #020617 100%)' }
     ];
 
     var startButton = document.getElementById('start-button');
     var startMenu = document.getElementById('start-menu');
+    var contextMenu = document.getElementById('context-menu');
     var desktop = document.getElementById('desktop');
     var clock = document.getElementById('clock');
+    var calPopover = document.getElementById('calendar-popover');
     var taskbarItems = document.getElementById('taskbar-items');
+    var themePill = document.getElementById('theme-pill');
+    var snapPreview = document.getElementById('snap-preview');
+    var spotlightBackdrop = document.getElementById('spotlight-backdrop');
+    var spotlightInput = document.getElementById('spotlight-input');
+    var spotlightResults = document.getElementById('spotlight-results');
     var wallpaperItem = startMenu.querySelector('[data-action="cycle-wallpaper"]');
-    var resetLayoutItem = startMenu.querySelector('[data-action="reset-layout"]');
-    var topZ = 10;
+    var themeMenuItem = startMenu.querySelector('[data-action="cycle-theme"]');
+
+    var topZ = 20;
     var activeWindow = null;
-    var minimizedButtons = {};
     var windowRegistry = {};
     var defaultLayouts = {};
+    var spotSelected = 0;
 
     function loadPersistedState() {
       try {
         var raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return { wallpaper: 'classic', windows: {} };
+        if (!raw) return { wallpaper: 'classic', theme: 'glass', windows: {} };
         var parsed = JSON.parse(raw);
-        if (!parsed || typeof parsed !== 'object') return { wallpaper: 'classic', windows: {} };
+        if (!parsed || typeof parsed !== 'object') return { wallpaper: 'classic', theme: 'glass', windows: {} };
         return {
           wallpaper: typeof parsed.wallpaper === 'string' ? parsed.wallpaper : 'classic',
+          theme: typeof parsed.theme === 'string' ? parsed.theme : 'glass',
           windows: parsed.windows && typeof parsed.windows === 'object' ? parsed.windows : {}
         };
       } catch (e) {
-        return { wallpaper: 'classic', windows: {} };
+        return { wallpaper: 'classic', theme: 'glass', windows: {} };
       }
     }
 
     var persisted = loadPersistedState();
 
     function savePersistedState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(persisted));
-      } catch (e) {
-        /* storage unavailable */
-      }
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(persisted)); } catch (e) { /* ignore */ }
+    }
+
+    function applyTheme(id, save) {
+      var found = THEMES.find(function (t) { return t.id === id; }) || THEMES[0];
+      document.body.setAttribute('data-theme', found.id);
+      if (themePill) themePill.textContent = 'Theme: ' + found.label;
+      if (themeMenuItem) themeMenuItem.textContent = 'Theme: ' + found.label;
+      if (save) { persisted.theme = found.id; savePersistedState(); }
+    }
+
+    function cycleTheme() {
+      var curr = document.body.getAttribute('data-theme') || 'glass';
+      var idx = THEMES.findIndex(function (t) { return t.id === curr; });
+      applyTheme(THEMES[(idx + 1) % THEMES.length].id, true);
     }
 
     function applyWallpaper(id, save) {
-      var found = WALLPAPERS[0];
-      for (var i = 0; i < WALLPAPERS.length; i++) {
-        if (WALLPAPERS[i].id === id) { found = WALLPAPERS[i]; break; }
-      }
+      var found = WALLPAPERS.find(function (w) { return w.id === id; }) || WALLPAPERS[0];
       desktop.style.backgroundImage = found.css;
       desktop.dataset.wallpaper = found.id;
       if (wallpaperItem) wallpaperItem.textContent = 'Wallpaper: ' + found.label;
-      if (save) {
-        persisted.wallpaper = found.id;
-        savePersistedState();
-      }
+      if (save) { persisted.wallpaper = found.id; savePersistedState(); }
     }
 
     function cycleWallpaper() {
-      var current = desktop.dataset.wallpaper || 'classic';
-      var idx = 0;
-      for (var i = 0; i < WALLPAPERS.length; i++) {
-        if (WALLPAPERS[i].id === current) { idx = (i + 1) % WALLPAPERS.length; break; }
-      }
-      applyWallpaper(WALLPAPERS[idx].id, true);
+      var curr = desktop.dataset.wallpaper || 'classic';
+      var idx = WALLPAPERS.findIndex(function (w) { return w.id === curr; });
+      applyWallpaper(WALLPAPERS[(idx + 1) % WALLPAPERS.length].id, true);
     }
 
+    applyTheme(persisted.theme, false);
     applyWallpaper(persisted.wallpaper, false);
 
     function setMenu(open) {
@@ -386,38 +483,55 @@
       startButton.setAttribute('aria-expanded', open ? 'true' : 'false');
     }
 
-    startButton.addEventListener('click', function (e) {
-      e.stopPropagation();
-      setMenu(startMenu.style.display !== 'block');
-    });
-
-    desktop.addEventListener('click', function (e) {
-      if (!startMenu.contains(e.target) && e.target !== startButton) setMenu(false);
-      if (!e.target.closest('.desktop-icon') && !e.target.closest('.window')) {
-        var selected = desktop.querySelectorAll('.desktop-icon.selected');
-        for (var i = 0; i < selected.length; i++) selected[i].classList.remove('selected');
-      }
-    });
+    function hideOverlays() {
+      setMenu(false);
+      contextMenu.style.display = 'none';
+      calPopover.style.display = 'none';
+    }
 
     function visibleWindows() {
       return Array.prototype.slice.call(desktop.querySelectorAll('.window.visible'));
+    }
+
+    function runningWindows() {
+      return Object.keys(windowRegistry).filter(function (id) {
+        return windowRegistry[id].state !== 'closed';
+      }).map(function (id) { return windowRegistry[id]; });
+    }
+
+    function renderTaskbar() {
+      taskbarItems.textContent = '';
+      runningWindows().forEach(function (entry) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'taskbar-item' +
+          (entry.win === activeWindow && entry.state === 'open' ? ' active' : '') +
+          (entry.state === 'minimized' ? ' minimized' : '');
+        btn.textContent = entry.title;
+        btn.addEventListener('click', function () {
+          if (entry.state === 'open' && entry.win === activeWindow) entry.minimize();
+          else entry.open();
+        });
+        taskbarItems.appendChild(btn);
+      });
     }
 
     function bringToFront(win, focusWin) {
       if (!win) return;
       topZ += 1;
       win.style.zIndex = topZ;
-      var all = desktop.querySelectorAll('.window.active');
-      for (var i = 0; i < all.length; i++) all[i].classList.remove('active');
+      desktop.querySelectorAll('.window.active').forEach(function (el) { el.classList.remove('active'); });
       win.classList.add('active');
       activeWindow = win;
+      renderTaskbar();
       if (focusWin && typeof win.focus === 'function') win.focus();
     }
 
     function focusTopVisibleWindow() {
       var openWins = visibleWindows();
-      if (openWins.length === 0) {
+      if (!openWins.length) {
         activeWindow = null;
+        renderTaskbar();
         return;
       }
       openWins.sort(function (a, b) { return (parseInt(b.style.zIndex, 10) || 0) - (parseInt(a.style.zIndex, 10) || 0); });
@@ -425,30 +539,186 @@
     }
 
     function closeWindow(win) {
-      if (!win) return;
-      win.classList.remove('visible');
-      win.classList.remove('active');
-      if (minimizedButtons[win.id]) {
-        minimizedButtons[win.id].remove();
-        delete minimizedButtons[win.id];
-      }
+      if (!win || !windowRegistry[win.id]) return;
+      win.classList.remove('visible', 'active');
+      windowRegistry[win.id].state = 'closed';
       if (activeWindow === win) focusTopVisibleWindow();
+      else renderTaskbar();
+    }
+
+    function snapWindow(win, side) {
+      if (!win) return;
+      var W = desktop.clientWidth || window.innerWidth;
+      var H = (desktop.clientHeight || window.innerHeight) - TASKBAR_H;
+      win.classList.remove('maximized');
+      if (side === 'left') {
+        win.style.left = '0px'; win.style.top = '0px';
+        win.style.width = Math.floor(W / 2) + 'px'; win.style.height = H + 'px';
+      } else if (side === 'right') {
+        win.style.left = Math.floor(W / 2) + 'px'; win.style.top = '0px';
+        win.style.width = Math.ceil(W / 2) + 'px'; win.style.height = H + 'px';
+      } else if (side === 'max') {
+        win.classList.add('maximized');
+        win.style.left = '0px'; win.style.top = '0px';
+        win.style.width = '100%'; win.style.height = 'calc(100% - ' + TASKBAR_H + 'px)';
+      }
+    }
+
+    function tileOpenWindows() {
+      var wins = visibleWindows();
+      if (!wins.length) return;
+      var W = desktop.clientWidth || window.innerWidth;
+      var H = (desktop.clientHeight || window.innerHeight) - TASKBAR_H;
+      var cols = Math.ceil(Math.sqrt(wins.length));
+      var rows = Math.ceil(wins.length / cols);
+      var cw = Math.floor(W / cols);
+      var ch = Math.floor(H / rows);
+      wins.forEach(function (w, idx) {
+        w.classList.remove('maximized');
+        w.style.left = ((idx % cols) * cw) + 'px';
+        w.style.top = (Math.floor(idx / cols) * ch) + 'px';
+        w.style.width = cw + 'px';
+        w.style.height = ch + 'px';
+      });
+    }
+
+    function cascadeOpenWindows() {
+      var wins = visibleWindows();
+      wins.forEach(function (w, idx) {
+        w.classList.remove('maximized');
+        w.style.left = (120 + idx * 32) + 'px';
+        w.style.top = (36 + idx * 28) + 'px';
+        bringToFront(w, false);
+      });
+    }
+
+    function resetLayout() {
+      persisted.windows = {};
+      savePersistedState();
+      Object.keys(defaultLayouts).forEach(function (id) {
+        var w = document.getElementById(id);
+        var box = defaultLayouts[id];
+        if (!w || !box) return;
+        w.classList.remove('maximized');
+        w.style.left = box.left; w.style.top = box.top;
+        w.style.width = box.width; w.style.height = box.height;
+      });
     }
 
     function cycleActiveWindow(reverse) {
       var openWins = visibleWindows();
-      if (openWins.length === 0) return;
+      if (!openWins.length) return;
       var idx = openWins.indexOf(activeWindow);
-      var nextIdx;
-      if (idx === -1) nextIdx = 0;
-      else nextIdx = (idx + (reverse ? -1 : 1) + openWins.length) % openWins.length;
+      var nextIdx = idx === -1 ? 0 : (idx + (reverse ? -1 : 1) + openWins.length) % openWins.length;
       bringToFront(openWins[nextIdx], true);
     }
 
+    // Spotlight Search
+    function spotlightCatalog() {
+      var items = Object.keys(windowRegistry).map(function (id) {
+        return { label: windowRegistry[id].title, tag: 'App', run: function () { windowRegistry[id].open(); } };
+      });
+      THEMES.forEach(function (t) {
+        items.push({ label: 'Switch Theme: ' + t.label, tag: 'Theme', run: function () { applyTheme(t.id, true); } });
+      });
+      items.push(
+        { label: 'Cycle Wallpaper', tag: 'Action', run: cycleWallpaper },
+        { label: 'Tile Open Windows', tag: 'Window', run: tileOpenWindows },
+        { label: 'Cascade Open Windows', tag: 'Window', run: cascadeOpenWindows },
+        { label: 'Reset Window Layout', tag: 'Window', run: resetLayout }
+      );
+      return items;
+    }
+
+    function openSpotlight() {
+      hideOverlays();
+      spotlightBackdrop.classList.add('open');
+      spotlightInput.value = '';
+      spotSelected = 0;
+      renderSpotlight();
+      spotlightInput.focus();
+    }
+
+    function closeSpotlight() {
+      spotlightBackdrop.classList.remove('open');
+    }
+
+    var currentSpotMatches = [];
+    function renderSpotlight() {
+      var q = spotlightInput.value.trim().toLowerCase();
+      currentSpotMatches = spotlightCatalog().filter(function (it) {
+        return !q || it.label.toLowerCase().indexOf(q) !== -1 || it.tag.toLowerCase().indexOf(q) !== -1;
+      });
+      if (spotSelected >= currentSpotMatches.length) spotSelected = 0;
+      spotlightResults.textContent = '';
+      currentSpotMatches.forEach(function (it, idx) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'spot-item' + (idx === spotSelected ? ' selected' : '');
+        var lbl = document.createElement('span');
+        lbl.textContent = it.label;
+        var tg = document.createElement('span');
+        tg.className = 'spot-tag';
+        tg.textContent = it.tag;
+        btn.appendChild(lbl);
+        btn.appendChild(tg);
+        btn.addEventListener('click', function () { closeSpotlight(); it.run(); });
+        spotlightResults.appendChild(btn);
+      });
+    }
+
+    spotlightInput.addEventListener('input', function () { spotSelected = 0; renderSpotlight(); });
+    spotlightInput.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown') { e.preventDefault(); spotSelected = (spotSelected + 1) % Math.max(1, currentSpotMatches.length); renderSpotlight(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); spotSelected = (spotSelected - 1 + Math.max(1, currentSpotMatches.length)) % Math.max(1, currentSpotMatches.length); renderSpotlight(); }
+      else if (e.key === 'Enter' && currentSpotMatches[spotSelected]) { e.preventDefault(); var fn = currentSpotMatches[spotSelected].run; closeSpotlight(); fn(); }
+    });
+    spotlightBackdrop.addEventListener('click', function (e) {
+      if (e.target === spotlightBackdrop) closeSpotlight();
+    });
+    document.getElementById('spotlight-btn').addEventListener('click', openSpotlight);
+    themePill.addEventListener('click', cycleTheme);
+
+    // Calendar popover
+    function renderCalendar() {
+      var now = new Date();
+      var year = now.getFullYear(), month = now.getMonth(), today = now.getDate();
+      document.getElementById('cal-title').textContent = now.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+      var grid = document.getElementById('cal-grid');
+      grid.textContent = '';
+      ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].forEach(function (d) {
+        var el = document.createElement('div'); el.className = 'cal-day-head'; el.textContent = d; grid.appendChild(el);
+      });
+      var firstDay = new Date(year, month, 1).getDay();
+      var daysInMonth = new Date(year, month + 1, 0).getDate();
+      for (var b = 0; b < firstDay; b++) grid.appendChild(document.createElement('div'));
+      for (var day = 1; day <= daysInMonth; day++) {
+        var cell = document.createElement('div');
+        cell.className = 'cal-cell' + (day === today ? ' today' : '');
+        cell.textContent = String(day);
+        grid.appendChild(cell);
+      }
+    }
+
+    clock.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var open = calPopover.style.display !== 'block';
+      hideOverlays();
+      if (open) { renderCalendar(); calPopover.style.display = 'block'; }
+    });
+
+    // Global keyboard shortcuts
     document.addEventListener('keydown', function (e) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (spotlightBackdrop.classList.contains('open')) closeSpotlight();
+        else openSpotlight();
+        return;
+      }
       if (e.key === 'Escape') {
-        if (startMenu.style.display === 'block') {
-          setMenu(false);
+        if (spotlightBackdrop.classList.contains('open')) { closeSpotlight(); return; }
+        if (startMenu.style.display === 'block' || contextMenu.style.display === 'block' || calPopover.style.display === 'block') {
+          hideOverlays();
           startButton.focus();
         } else if (activeWindow && activeWindow.classList.contains('visible')) {
           closeWindow(activeWindow);
@@ -457,10 +727,40 @@
       }
       if (e.altKey && e.key === 'Tab') {
         var openWins = visibleWindows();
-        if (openWins.length > 0) {
-          e.preventDefault();
-          cycleActiveWindow(e.shiftKey);
-        }
+        if (openWins.length > 0) { e.preventDefault(); cycleActiveWindow(e.shiftKey); }
+        return;
+      }
+      if (e.altKey && activeWindow && activeWindow.classList.contains('visible')) {
+        if (e.key === 'ArrowLeft') { e.preventDefault(); snapWindow(activeWindow, 'left'); }
+        else if (e.key === 'ArrowRight') { e.preventDefault(); snapWindow(activeWindow, 'right'); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); snapWindow(activeWindow, 'max'); }
+      }
+    });
+
+    startButton.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var next = startMenu.style.display !== 'block';
+      hideOverlays();
+      setMenu(next);
+    });
+
+    desktop.addEventListener('contextmenu', function (e) {
+      if (e.target.closest('.window') || e.target.closest('#taskbar')) return;
+      e.preventDefault();
+      hideOverlays();
+      contextMenu.style.display = 'block';
+      var mx = Math.min(e.clientX, (desktop.clientWidth || window.innerWidth) - 240);
+      var my = Math.min(e.clientY, (desktop.clientHeight || window.innerHeight) - 290);
+      contextMenu.style.left = Math.max(8, mx) + 'px';
+      contextMenu.style.top = Math.max(8, my) + 'px';
+    });
+
+    desktop.addEventListener('click', function (e) {
+      if (!startMenu.contains(e.target) && e.target !== startButton && !contextMenu.contains(e.target) && !calPopover.contains(e.target) && e.target !== clock) {
+        hideOverlays();
+      }
+      if (!e.target.closest('.desktop-icon') && !e.target.closest('.window')) {
+        desktop.querySelectorAll('.desktop-icon.selected').forEach(function (el) { el.classList.remove('selected'); });
       }
     });
 
@@ -468,73 +768,39 @@
       if (!item) return;
       var action = item.getAttribute('data-action');
       var openId = item.getAttribute('data-open');
-      if (action === 'cycle-wallpaper') {
-        cycleWallpaper();
-        return;
-      }
-      if (action === 'reset-layout') {
-        persisted.windows = {};
-        savePersistedState();
-        Object.keys(defaultLayouts).forEach(function (id) {
-          var w = document.getElementById(id);
-          var box = defaultLayouts[id];
-          if (!w || !box) return;
-          w.classList.remove('maximized');
-          w.style.left = box.left;
-          w.style.top = box.top;
-          w.style.width = box.width;
-          w.style.height = box.height;
-        });
-        setMenu(false);
-        return;
-      }
-      if (openId && windowRegistry[openId]) {
-        windowRegistry[openId].open();
-      }
-      setMenu(false);
+      if (action === 'cycle-wallpaper') { cycleWallpaper(); return; }
+      if (action === 'cycle-theme') { cycleTheme(); return; }
+      if (action === 'open-spotlight') { openSpotlight(); return; }
+      if (action === 'tile-windows') { tileOpenWindows(); hideOverlays(); return; }
+      if (action === 'cascade-windows') { cascadeOpenWindows(); hideOverlays(); return; }
+      if (action === 'reset-layout') { resetLayout(); hideOverlays(); return; }
+      if (openId && windowRegistry[openId]) windowRegistry[openId].open();
+      hideOverlays();
     }
 
-    startMenu.addEventListener('click', function (e) {
-      handleMenuActivation(e.target.closest('.menu-item'));
-    });
-
-    startMenu.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        handleMenuActivation(e.target.closest('.menu-item'));
-      }
+    [startMenu, contextMenu].forEach(function (menuEl) {
+      menuEl.addEventListener('click', function (e) { handleMenuActivation(e.target.closest('.menu-item')); });
+      menuEl.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleMenuActivation(e.target.closest('.menu-item')); }
+      });
     });
 
     function updateClock() {
       var now = new Date();
-      var hours = now.getHours();
-      var minutes = now.getMinutes().toString().padStart(2, '0');
-      var ampm = hours >= 12 ? 'PM' : 'AM';
-      hours = hours % 12;
-      hours = hours ? hours : 12;
-      clock.textContent = hours + ':' + minutes + ' ' + ampm;
+      var h = now.getHours();
+      var m = now.getMinutes().toString().padStart(2, '0');
+      var ap = h >= 12 ? 'PM' : 'AM';
+      h = h % 12 || 12;
+      clock.textContent = h + ':' + m + ' ' + ap;
     }
     updateClock();
     setInterval(updateClock, 1000);
 
-    function restoreFromTaskbar(id) {
-      var win = document.getElementById(id);
-      if (!win) return;
-      win.classList.add('visible');
-      bringToFront(win, true);
-      if (minimizedButtons[id]) {
-        minimizedButtons[id].remove();
-        delete minimizedButtons[id];
-      }
-    }
-
     function saveWindowBox(win) {
       if (!win || !win.id || win.classList.contains('maximized')) return;
       persisted.windows[win.id] = {
-        left: win.style.left,
-        top: win.style.top,
-        width: win.style.width,
-        height: win.style.height
+        left: win.style.left, top: win.style.top,
+        width: win.style.width, height: win.style.height
       };
       savePersistedState();
     }
@@ -550,12 +816,7 @@
 
     function setupWindow(icon, win) {
       var id = win.id;
-      defaultLayouts[id] = {
-        left: win.style.left,
-        top: win.style.top,
-        width: win.style.width,
-        height: win.style.height
-      };
+      defaultLayouts[id] = { left: win.style.left, top: win.style.top, width: win.style.width, height: win.style.height };
       restoreWindowBox(win);
 
       var title = win.querySelector('.window-header span').textContent;
@@ -567,106 +828,142 @@
       var iframe = win.querySelector('iframe');
       var savedBox = null;
 
-      function open() {
-        win.classList.add('visible');
-        bringToFront(win, true);
-        if (iframe && iframe.src === 'about:blank' && iframe.dataset.src) iframe.src = iframe.dataset.src;
-        if (minimizedButtons[id]) {
-          minimizedButtons[id].remove();
-          delete minimizedButtons[id];
+      var entry = {
+        id: id,
+        title: title,
+        win: win,
+        state: 'closed',
+        open: function () {
+          entry.state = 'open';
+          win.classList.add('visible');
+          bringToFront(win, true);
+          if (iframe && iframe.src === 'about:blank' && iframe.dataset.src) iframe.src = iframe.dataset.src;
+        },
+        minimize: function () {
+          entry.state = 'minimized';
+          win.classList.remove('visible', 'active');
+          if (activeWindow === win) focusTopVisibleWindow();
+          else renderTaskbar();
         }
-      }
-
-      windowRegistry[id] = { open: open };
+      };
+      windowRegistry[id] = entry;
 
       function toggleMaximize() {
         if (win.classList.contains('maximized')) {
           win.classList.remove('maximized');
-          win.style.width = savedBox.w; win.style.height = savedBox.h;
-          win.style.left = savedBox.l; win.style.top = savedBox.t;
+          if (savedBox) {
+            win.style.width = savedBox.w; win.style.height = savedBox.h;
+            win.style.left = savedBox.l; win.style.top = savedBox.t;
+          }
         } else {
           savedBox = { w: win.style.width, h: win.style.height, l: win.style.left, t: win.style.top };
-          win.classList.add('maximized');
-          win.style.width = '100%'; win.style.height = 'calc(100% - 30px)';
-          win.style.left = '0'; win.style.top = '0';
+          snapWindow(win, 'max');
         }
       }
 
       icon.addEventListener('click', function () {
-        var all = desktop.querySelectorAll('.desktop-icon.selected');
-        for (var i = 0; i < all.length; i++) all[i].classList.remove('selected');
+        desktop.querySelectorAll('.desktop-icon.selected').forEach(function (el) { el.classList.remove('selected'); });
         icon.classList.add('selected');
-        open();
+        entry.open();
       });
 
-      win.addEventListener('mousedown', function () { bringToFront(win, false); });
-
-      closeButton.addEventListener('click', function (e) {
-        e.stopPropagation();
-        closeWindow(win);
-      });
-
-      minimizeButton.addEventListener('click', function (e) {
-        e.stopPropagation();
-        win.classList.remove('visible');
-        win.classList.remove('active');
-        if (activeWindow === win) focusTopVisibleWindow();
-        if (!minimizedButtons[id]) {
-          var btn = document.createElement('button');
-          btn.className = 'taskbar-item';
-          btn.type = 'button';
-          btn.textContent = title;
-          btn.setAttribute('aria-label', 'Restore ' + title);
-          btn.addEventListener('click', function () { restoreFromTaskbar(id); });
-          taskbarItems.appendChild(btn);
-          minimizedButtons[id] = btn;
-        }
-      });
-
+      win.addEventListener('pointerdown', function () { bringToFront(win, false); });
+      closeButton.addEventListener('click', function (e) { e.stopPropagation(); closeWindow(win); });
+      minimizeButton.addEventListener('click', function (e) { e.stopPropagation(); entry.minimize(); });
       maximizeButton.addEventListener('click', function (e) { e.stopPropagation(); toggleMaximize(); });
-      header.addEventListener('dblclick', function (e) { if (e.target.closest('.window-button')) return; toggleMaximize(); });
+      header.addEventListener('dblclick', function (e) { if (!e.target.closest('.window-button')) toggleMaximize(); });
 
-      var isDragging = false, isResizing = false, dragOffsetX = 0, dragOffsetY = 0;
-      header.addEventListener('mousedown', function (e) {
+      var dragging = false, resizing = false, offX = 0, offY = 0, pendingSnap = null;
+      header.addEventListener('pointerdown', function (e) {
         if (e.target.closest('.window-button')) return;
-        isDragging = true;
-        dragOffsetX = e.clientX - win.offsetLeft;
-        dragOffsetY = e.clientY - win.offsetTop;
+        dragging = true;
+        offX = e.clientX - win.offsetLeft;
+        offY = e.clientY - win.offsetTop;
         e.preventDefault();
       });
-      resizeHandle.addEventListener('mousedown', function (e) {
+      resizeHandle.addEventListener('pointerdown', function (e) {
         if (win.classList.contains('maximized')) return;
-        isResizing = true;
+        resizing = true;
         e.stopPropagation();
+        e.preventDefault();
       });
-      document.addEventListener('mousemove', function (e) {
-        if (isDragging && !win.classList.contains('maximized')) {
-          win.style.left = Math.max(0, e.clientX - dragOffsetX) + 'px';
-          win.style.top = Math.max(0, e.clientY - dragOffsetY) + 'px';
-        } else if (isResizing) {
-          win.style.width = Math.max(200, e.clientX - win.offsetLeft) + 'px';
-          win.style.height = Math.max(150, e.clientY - win.offsetTop) + 'px';
+      document.addEventListener('pointermove', function (e) {
+        if (dragging && !win.classList.contains('maximized')) {
+          var W = desktop.clientWidth || window.innerWidth;
+          var H = (desktop.clientHeight || window.innerHeight) - TASKBAR_H;
+          win.style.left = Math.max(0, Math.min(W - 80, e.clientX - offX)) + 'px';
+          win.style.top = Math.max(0, Math.min(H - 40, e.clientY - offY)) + 'px';
+          pendingSnap = null;
+          if (e.clientX <= 14) {
+            pendingSnap = 'left';
+            snapPreview.style.display = 'block';
+            snapPreview.style.left = '6px'; snapPreview.style.top = '6px';
+            snapPreview.style.width = (Math.floor(W / 2) - 10) + 'px'; snapPreview.style.height = (H - 12) + 'px';
+          } else if (e.clientX >= W - 14) {
+            pendingSnap = 'right';
+            snapPreview.style.display = 'block';
+            snapPreview.style.left = (Math.floor(W / 2) + 4) + 'px'; snapPreview.style.top = '6px';
+            snapPreview.style.width = (Math.floor(W / 2) - 10) + 'px'; snapPreview.style.height = (H - 12) + 'px';
+          } else if (e.clientY <= 8) {
+            pendingSnap = 'max';
+            snapPreview.style.display = 'block';
+            snapPreview.style.left = '6px'; snapPreview.style.top = '6px';
+            snapPreview.style.width = (W - 12) + 'px'; snapPreview.style.height = (H - 12) + 'px';
+          } else {
+            snapPreview.style.display = 'none';
+          }
+        } else if (resizing) {
+          win.style.width = Math.max(240, e.clientX - win.offsetLeft) + 'px';
+          win.style.height = Math.max(170, e.clientY - win.offsetTop) + 'px';
         }
       });
-      document.addEventListener('mouseup', function () {
-        if (isDragging || isResizing) {
-          saveWindowBox(win);
+      document.addEventListener('pointerup', function () {
+        if (dragging && pendingSnap) {
+          snapWindow(win, pendingSnap);
+          pendingSnap = null;
+          snapPreview.style.display = 'none';
         }
-        isDragging = false;
-        isResizing = false;
+        if (dragging || resizing) saveWindowBox(win);
+        dragging = false;
+        resizing = false;
       });
     }
 
+    setupWindow(document.getElementById('terminal-icon'), document.getElementById('terminal-window'));
+    setupWindow(document.getElementById('notes-icon'), document.getElementById('notes-window'));
+    setupWindow(document.getElementById('paint-icon'), document.getElementById('paint-window'));
+    setupWindow(document.getElementById('monitor-icon'), document.getElementById('monitor-window'));
     setupWindow(document.getElementById('game-of-life-icon'), document.getElementById('game-of-life-window'));
     setupWindow(document.getElementById('story-generator-icon'), document.getElementById('story-generator-window'));
     setupWindow(document.getElementById('asteroids-icon'), document.getElementById('asteroids-window'));
     setupWindow(document.getElementById('webcalc-pro-icon'), document.getElementById('webcalc-pro-window'));
 
+    // Safe postMessage bridge for Terminal & System Monitor
+    window.addEventListener('message', function (e) {
+      var msg = e.data;
+      if (!msg || msg.source !== 'cyberos-app') return;
+      if (msg.type === 'set-theme' && typeof msg.theme === 'string') {
+        applyTheme(msg.theme, true);
+      } else if (msg.type === 'open-app' && windowRegistry[msg.windowId]) {
+        windowRegistry[msg.windowId].open();
+      } else if (msg.type === 'close-app' && windowRegistry[msg.windowId]) {
+        closeWindow(windowRegistry[msg.windowId].win);
+      } else if (msg.type === 'list-windows' && e.source && typeof e.source.postMessage === 'function') {
+        var list = runningWindows().map(function (r) {
+          return { id: r.id, title: r.title, minimized: r.state === 'minimized', active: r.win === activeWindow };
+        });
+        e.source.postMessage({ source: 'cyberos-host', type: 'windows-list', windows: list }, '*');
+      }
+    });
+
     document.getElementById('linkedin-profile-icon').addEventListener('click', function () {
       window.open('https://www.linkedin.com/in/josephshenouda/', '_blank', 'noopener,noreferrer');
     });
+
+    // Open Terminal by default on first visit so visitors immediately see a live interactive OS
+    windowRegistry['terminal-window'].open();
   })();
 </script>
-<a href="https://joe-shenouda.github.io/" target="_blank" rel="noopener noreferrer" style="position:fixed;left:10px;bottom:8px;z-index:9999;font:600 12px system-ui,sans-serif;color:#e0f2fe;background:rgba(15,23,42,.75);padding:5px 10px;border-radius:999px;text-decoration:none">More tools by Joe Shenouda</a>
+<a href="https://joe-shenouda.github.io/" target="_blank" rel="noopener noreferrer" style="position:fixed;right:12px;top:10px;z-index:9999;font:600 11px system-ui,sans-serif;color:#e0f2fe;background:rgba(15,23,42,.72);padding:4px 10px;border-radius:999px;text-decoration:none;border:1px solid rgba(148,163,184,0.25)">More tools by Joe Shenouda</a>
 </body>
 </html>

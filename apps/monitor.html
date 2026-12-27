@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>System Monitor</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100%; background: #070d19; color: #e2e8f0;
+    font-family: system-ui, -apple-system, Segoe UI, sans-serif; font-size: 12px;
+    padding: 12px; overflow-y: auto;
+  }
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+  .card {
+    background: #0f172a; border: 1px solid rgba(148,163,184,0.18);
+    border-radius: 8px; padding: 8px 10px;
+  }
+  .label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: #94a3b8; }
+  .val { font-size: 18px; font-weight: 800; color: #38bdf8; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  #spark {
+    width: 100%; height: 96px; display: block; background: #0b1222;
+    border: 1px solid rgba(148,163,184,0.18); border-radius: 8px; margin-bottom: 10px;
+  }
+  h3 { margin: 8px 0 6px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: #94a3b8; }
+  .proc-list { display: flex; flex-direction: column; gap: 5px; }
+  .proc-row {
+    display: flex; align-items: center; justify-content: space-between;
+    background: #0f172a; border: 1px solid rgba(148,163,184,0.16);
+    border-radius: 6px; padding: 6px 10px;
+  }
+  .proc-actions { display: flex; gap: 5px; }
+  .btn {
+    background: #1e293b; color: #e2e8f0; border: 1px solid rgba(148,163,184,0.25);
+    border-radius: 5px; padding: 3px 7px; font-size: 11px; cursor: pointer;
+  }
+  .btn.kill { background: rgba(190,18,60,0.28); border-color: rgba(251,113,133,0.45); color: #fda4af; }
+</style>
+</head>
+<body>
+  <div class="cards">
+    <div class="card"><div class="label">Frame Rate</div><div class="val" id="fps-val">60 FPS</div></div>
+    <div class="card"><div class="label">JS Heap</div><div class="val" id="mem-val">-- MB</div></div>
+    <div class="card"><div class="label">Open Windows</div><div class="val" id="win-val">1</div></div>
+  </div>
+  <canvas id="spark" width="460" height="96"></canvas>
+  <h3>Active Desktop Processes</h3>
+  <div id="proc-list" class="proc-list"></div>
+<script>
+(function () {
+  var canvas = document.getElementById('spark');
+  var ctx = canvas.getContext('2d');
+  var fpsEl = document.getElementById('fps-val');
+  var memEl = document.getElementById('mem-val');
+  var winEl = document.getElementById('win-val');
+  var procList = document.getElementById('proc-list');
+
+  var history = new Array(60).fill(60);
+  var frames = 0;
+  var lastTick = performance.now();
+
+  function drawSpark() {
+    var w = canvas.width, h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+    ctx.strokeStyle = 'rgba(148,163,184,0.12)';
+    for (var y = 24; y < h; y += 24) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+    }
+    ctx.beginPath();
+    for (var i = 0; i < history.length; i++) {
+      var x = (i / (history.length - 1)) * w;
+      var py = h - Math.min(1, history[i] / 75) * (h - 14) - 6;
+      if (i === 0) ctx.moveTo(x, py); else ctx.lineTo(x, py);
+    }
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.lineTo(w, h);
+    ctx.lineTo(0, h);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(56,189,248,0.15)';
+    ctx.fill();
+  }
+
+  function loop(now) {
+    frames++;
+    if (now - lastTick >= 500) {
+      var fps = Math.round((frames * 1000) / (now - lastTick));
+      frames = 0;
+      lastTick = now;
+      history.push(fps);
+      if (history.length > 60) history.shift();
+      fpsEl.textContent = fps + ' FPS';
+      if (performance && performance.memory) {
+        memEl.textContent = Math.round(performance.memory.usedJSHeapSize / 1048576) + ' MB';
+      } else {
+        memEl.textContent = (navigator.hardwareConcurrency || 4) + ' Cores';
+      }
+      drawSpark();
+      requestProcessList();
+    }
+    requestAnimationFrame(loop);
+  }
+
+  function postToHost(payload) {
+    try {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage(Object.assign({ source: 'cyberos-app' }, payload), '*');
+      }
+    } catch (e) { /* ignore */ }
+  }
+
+  function requestProcessList() {
+    postToHost({ type: 'list-windows' });
+  }
+
+  window.addEventListener('message', function (e) {
+    var msg = e.data;
+    if (!msg || msg.source !== 'cyberos-host' || msg.type !== 'windows-list') return;
+    var items = Array.isArray(msg.windows) ? msg.windows : [];
+    winEl.textContent = String(items.length);
+    procList.textContent = '';
+    if (!items.length) {
+      procList.textContent = 'No active windows reported.';
+      return;
+    }
+    items.forEach(function (w) {
+      var row = document.createElement('div');
+      row.className = 'proc-row';
+      var name = document.createElement('span');
+      name.textContent = w.title + (w.minimized ? ' (minimized)' : (w.active ? ' ● active' : ''));
+      var acts = document.createElement('div');
+      acts.className = 'proc-actions';
+      var focusBtn = document.createElement('button');
+      focusBtn.className = 'btn';
+      focusBtn.type = 'button';
+      focusBtn.textContent = 'Focus';
+      focusBtn.addEventListener('click', function () { postToHost({ type: 'open-app', windowId: w.id }); });
+      var closeBtn = document.createElement('button');
+      closeBtn.className = 'btn kill';
+      closeBtn.type = 'button';
+      closeBtn.textContent = 'End';
+      closeBtn.addEventListener('click', function () { postToHost({ type: 'close-app', windowId: w.id }); });
+      acts.appendChild(focusBtn);
+      acts.appendChild(closeBtn);
+      row.appendChild(name);
+      row.appendChild(acts);
+      procList.appendChild(row);
+    });
+  });
+
+  drawSpark();
+  requestProcessList();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
