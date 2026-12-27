@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixel Paint Studio</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100%; background: #0f172a; color: #e2e8f0;
+    font-family: system-ui, -apple-system, Segoe UI, sans-serif; font-size: 12px;
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .toolbar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 7px 10px;
+    background: #0b1120; border-bottom: 1px solid rgba(148,163,184,0.18);
+  }
+  .tool-btn {
+    background: #1e293b; color: #e2e8f0; border: 1px solid rgba(148,163,184,0.24);
+    border-radius: 6px; padding: 4px 8px; font-size: 11px; font-weight: 600; cursor: pointer;
+  }
+  .tool-btn.active { background: #2563eb; border-color: #60a5fa; color: #fff; }
+  .swatches { display: flex; gap: 3px; align-items: center; }
+  .swatch {
+    width: 18px; height: 18px; border-radius: 4px; border: 2px solid transparent; cursor: pointer; padding: 0;
+  }
+  .swatch.active { border-color: #fff; transform: scale(1.1); }
+  .stage {
+    flex: 1; display: grid; place-items: center; overflow: auto; padding: 10px;
+    background: radial-gradient(circle at 1px 1px, rgba(148,163,184,0.16) 1px, transparent 0);
+    background-size: 16px 16px;
+  }
+  #canvas {
+    background: #ffffff; border-radius: 6px; box-shadow: 0 8px 28px rgba(0,0,0,0.45);
+    cursor: crosshair; touch-action: none;
+  }
+</style>
+</head>
+<body>
+<div class="toolbar">
+  <button class="tool-btn active" data-tool="pen" type="button">Pen</button>
+  <button class="tool-btn" data-tool="line" type="button">Line</button>
+  <button class="tool-btn" data-tool="rect" type="button">Rect</button>
+  <button class="tool-btn" data-tool="eraser" type="button">Eraser</button>
+  <label style="display:flex;align-items:center;gap:4px;">Size <input id="size-range" type="range" min="1" max="28" value="5" style="width:68px;"></label>
+  <div id="swatches" class="swatches"></div>
+  <input id="color-picker" type="color" value="#2563eb" aria-label="Custom color" style="width:24px;height:22px;border:none;background:none;cursor:pointer;">
+  <button id="undo-btn" class="tool-btn" type="button">Undo</button>
+  <button id="clear-btn" class="tool-btn" type="button">Clear</button>
+  <button id="export-btn" class="tool-btn active" type="button">Export PNG</button>
+</div>
+<div class="stage">
+  <canvas id="canvas" width="540" height="330"></canvas>
+</div>
+<script>
+(function () {
+  var canvas = document.getElementById('canvas');
+  var ctx = canvas.getContext('2d');
+  var sizeRange = document.getElementById('size-range');
+  var colorPicker = document.getElementById('color-picker');
+  var swatchesEl = document.getElementById('swatches');
+
+  var PALETTE = ['#0f172a', '#ef4444', '#f97316', '#facc15', '#22c55e', '#06b6d4', '#2563eb', '#a855f7', '#ec4899', '#ffffff'];
+  var tool = 'pen';
+  var color = '#2563eb';
+  var drawing = false;
+  var startX = 0, startY = 0;
+  var snapshot = null;
+  var undoStack = [];
+
+  function fillWhite() {
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
+
+  function pushUndo() {
+    undoStack.push(ctx.getImageData(0, 0, canvas.width, canvas.height));
+    if (undoStack.length > 25) undoStack.shift();
+  }
+
+  fillWhite();
+
+  PALETTE.forEach(function (hex) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'swatch' + (hex === color ? ' active' : '');
+    b.style.background = hex;
+    b.setAttribute('aria-label', 'Color ' + hex);
+    b.addEventListener('click', function () {
+      color = hex;
+      colorPicker.value = hex;
+      swatchesEl.querySelectorAll('.swatch').forEach(function (el) { el.classList.remove('active'); });
+      b.classList.add('active');
+    });
+    swatchesEl.appendChild(b);
+  });
+
+  colorPicker.addEventListener('input', function () { color = colorPicker.value; });
+
+  document.querySelectorAll('[data-tool]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      tool = btn.getAttribute('data-tool');
+      document.querySelectorAll('[data-tool]').forEach(function (el) { el.classList.remove('active'); });
+      btn.classList.add('active');
+    });
+  });
+
+  function posOf(e) {
+    var rect = canvas.getBoundingClientRect();
+    var clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    var clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    return {
+      x: ((clientX - rect.left) / rect.width) * canvas.width,
+      y: ((clientY - rect.top) / rect.height) * canvas.height
+    };
+  }
+
+  function begin(e) {
+    e.preventDefault();
+    pushUndo();
+    drawing = true;
+    var p = posOf(e);
+    startX = p.x; startY = p.y;
+    snapshot = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = Number(sizeRange.value);
+    ctx.strokeStyle = tool === 'eraser' ? '#ffffff' : color;
+    if (tool === 'pen' || tool === 'eraser') {
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y);
+      ctx.lineTo(p.x + 0.1, p.y + 0.1);
+      ctx.stroke();
+    }
+  }
+
+  function move(e) {
+    if (!drawing) return;
+    e.preventDefault();
+    var p = posOf(e);
+    if (tool === 'pen' || tool === 'eraser') {
+      ctx.lineTo(p.x, p.y);
+      ctx.stroke();
+    } else if (tool === 'line') {
+      ctx.putImageData(snapshot, 0, 0);
+      ctx.beginPath();
+      ctx.moveTo(startX, startY);
+      ctx.lineTo(p.x, p.y);
+      ctx.stroke();
+    } else if (tool === 'rect') {
+      ctx.putImageData(snapshot, 0, 0);
+      ctx.strokeRect(startX, startY, p.x - startX, p.y - startY);
+    }
+  }
+
+  function end() { drawing = false; }
+
+  canvas.addEventListener('mousedown', begin);
+  canvas.addEventListener('mousemove', move);
+  window.addEventListener('mouseup', end);
+  canvas.addEventListener('touchstart', begin, { passive: false });
+  canvas.addEventListener('touchmove', move, { passive: false });
+  window.addEventListener('touchend', end);
+
+  document.getElementById('undo-btn').addEventListener('click', function () {
+    if (undoStack.length) ctx.putImageData(undoStack.pop(), 0, 0);
+  });
+  document.getElementById('clear-btn').addEventListener('click', function () {
+    pushUndo();
+    fillWhite();
+  });
+  document.getElementById('export-btn').addEventListener('click', function () {
+    var a = document.createElement('a');
+    a.href = canvas.toDataURL('image/png');
+    a.download = 'cyberos-paint-' + Date.now() + '.png';
+    a.click();
+  });
+})();
+</script>
+</body>
+</html>
