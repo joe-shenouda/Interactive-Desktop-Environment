@@ -1,5 +1,7 @@
 # CyberOS — Interactive Desktop Environment
 
+**Windows desktop app:** download the desktop build from the [latest release](https://github.com/joe-shenouda/Interactive-Desktop-Environment/releases/latest) (CyberOS-Setup-1.2.0.exe installer, plus a portable CyberOS.exe). It wraps the same app in a native Tauri window using WebView2. Builds are unsigned while code-signing certificate secrets are not configured, so Windows SmartScreen may show an "Unknown publisher" warning; verify the SHA-256 against SHA256SUMS-desktop.txt.
+
 Project page: [www.shenouda.nl/interactive-desktop-environment](https://www.shenouda.nl/interactive-desktop-environment/).
 
 [![OpenSSF Scorecard](https://raw.githubusercontent.com/joe-shenouda/joe-shenouda/main/assets/badges/scorecard-Interactive-Desktop-Environment.svg)](https://securityscorecards.dev/viewer/?uri=github.com/joe-shenouda/Interactive-Desktop-Environment)
