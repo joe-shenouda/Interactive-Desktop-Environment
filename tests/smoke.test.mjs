@@ -20,13 +20,14 @@ const HTML_PAGES = [
   'apps/story.html',
 ]
 
-test('all 9 HTML pages exist, contain zero external CDN scripts, and compile cleanly', () => {
+test('all 9 HTML pages exist, allow only the GA4 external script, and compile cleanly', () => {
   for (const rel of HTML_PAGES) {
     const full = path.join(root, rel)
     assert.ok(fs.existsSync(full), `Missing HTML page: ${rel}`)
     const html = read(rel)
     assert.match(html, /<html\b/i, `${rel} missing <html>`)
-    assert.equal(/<script[^>]+src=["']https?:\/\//i.test(html), false, `External CDN script in ${rel}`)
+    const externalScripts = [...html.matchAll(/<script[^>]+src=["'](https?:\/\/[^"']+)["']/gi)].map((m) => m[1])
+    assert.deepEqual(externalScripts, ['https://www.googletagmanager.com/gtag/js?id=G-DYDFW7EL6L'], `Unexpected external script in ${rel}`)
     const scripts = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)]
       .filter((m) => !/application\/ld\+json/i.test(m[0]))
       .map((m) => m[1])
